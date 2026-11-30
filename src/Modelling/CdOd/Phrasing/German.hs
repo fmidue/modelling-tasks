@@ -13,7 +13,7 @@ import Modelling.Types (
   Change (..),
   )
 import Modelling.CdOd.Auxiliary.Util    (oneAndOther)
-import Modelling.CdOd.Phrasing.Common   (phraseChangeWith, PhrasingStrings (..))
+import Modelling.CdOd.Phrasing.Common   (phraseChangeWith, pluralClassName, PhrasingStrings (..))
 import Modelling.CdOd.Types (
   AnyRelationship,
   DefaultedLimitedLinking (..),
@@ -167,7 +167,7 @@ phraseRelation OmittedDefaultMultiplicities {..} article = curry3 $ \case
         |]
       else [iii|
         #{femaleArticle article} Beziehung, die #{linking aggregationWhole}
-        eine Aggregation aus #{linking aggregationPart}s macht
+        eine Aggregation aus #{pluralClassName $ linking aggregationPart} macht
         |] ++ phraseParticipations kind whole part
   (kind, _, Right Composition {..})
     | part <- defaultedAssociation compositionPart
@@ -180,7 +180,7 @@ phraseRelation OmittedDefaultMultiplicities {..} article = curry3 $ \case
         |]
       else [iii|
         #{femaleArticle article} Beziehung, die #{linking compositionWhole}
-        eine Komposition aus #{linking compositionPart}s macht
+        eine Komposition aus #{pluralClassName $ linking compositionPart} macht
         |] ++ phraseParticipations kind whole part
   where
     defaultedCompositionWhole =
