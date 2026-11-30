@@ -17,7 +17,6 @@ import Modelling.CdOd.Types (
   )
 
 import Control.OutputCapable.Blocks     (ArticleToUse (..))
-import Data.List                        (isSuffixOf)
 
 -- | Language-specific strings for phrasing
 data PhrasingStrings = PhrasingStrings
@@ -44,7 +43,7 @@ while artificial names still get an "s" (e.g. "A" and "S" become "As" and "Ss").
 -}
 pluralClassName :: String -> String
 pluralClassName name
-  | "s" `isSuffixOf` name = name
+  | last name == 's' = name
   | otherwise = name ++ "s"
 
 -- | Common change phrasing logic parameterized by language strings
