@@ -8,6 +8,7 @@ import Capabilities.Diagrams.IO         ()
 import Capabilities.Graphviz.IO         ()
 import Modelling.CdOd.Types (
   ClassConfig (..),
+  CdConstraints (..),
   ObjectConfig (..),
   ObjectProperties (..),
   allCdMutations,
