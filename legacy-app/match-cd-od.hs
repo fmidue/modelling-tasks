@@ -35,6 +35,7 @@ main = do
   (s, seed) <- getArgs >>= evaluateArgs
   let config = MatchCdOdConfig {
           allowedCdMutations = allCdMutations,
+          -- the legacy generator possible simply ignores the next field:
           cdConstraints = defaultCdConstraints {
             preventWholePartCycles = False,
             preventIsolatedClasses = False
