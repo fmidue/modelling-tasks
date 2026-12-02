@@ -89,6 +89,7 @@ import Modelling.CdOd.Output            (cacheCd, cacheOd)
 import Modelling.CdOd.Phrasing          (numberWords)
 import Modelling.CdOd.Types (
   Cd,
+  CdConstraints (..),
   CdDrawSettings (..),
   CdMutation (..),
   ClassConfig (..),
@@ -104,8 +105,10 @@ import Modelling.CdOd.Types (
   Relationship (..),
   RelationshipMutation (ChangeKind),
   allCdMutations,
+  allowNothing,
   anonymiseObjects,
   associationNames,
+  checkCdConstraints,
   checkCdDrawSettings,
   checkCdMutations,
   checkClassConfigAndObjectProperties,
@@ -114,6 +117,7 @@ import Modelling.CdOd.Types (
   checkObjectProperties,
   checkOmittedDefaultMultiplicities,
   classNames,
+  defaultCdConstraints,
   defaultOmittedDefaultMultiplicities,
   defaultProperties,
   fromClassDiagram,
@@ -214,6 +218,7 @@ data OdDistributionConfig =
 data MatchCdOdConfig
   = MatchCdOdConfig {
     allowedCdMutations :: ![CdMutation],
+    cdConstraints    :: !CdConstraints,
     classConfig      :: ClassConfig,
     maxInstances     :: Maybe Integer,
     odDistribution   :: OdDistributionConfig,
@@ -230,6 +235,7 @@ defaultMatchCdOdConfig :: MatchCdOdConfig
 defaultMatchCdOdConfig
   = MatchCdOdConfig {
     allowedCdMutations = allCdMutations,
+    cdConstraints = defaultCdConstraints,
     classConfig  = ClassConfig {
         classLimits        = (4, 4),
         aggregationLimits  = (1, Just 2),
@@ -238,7 +244,7 @@ defaultMatchCdOdConfig
         inheritanceLimits  = (1, Just 2),
         relationshipLimits = (3, Just 4)
       },
-    maxInstances     = Just 1000,
+    maxInstances     = Just 2000,
     objectConfig = ObjectConfig {
       linkLimits           = (4, Just 10),
       linksPerObjectLimits = (0, Just 4),
@@ -337,8 +343,16 @@ checkMatchCdOdConfig MatchCdOdConfig {..}
     class diagrams, i.e. if 'allowedCdMutations' include any of
     'AddRelationship', 'RemoveRelationship' or 'MutateRelationship ChangeKind'.
     |]
+  | isJust (anyCompositionCyclesInvolveInheritances cdConstraints)
+  = Just [iii|
+    Setting anyCompositionCyclesInvolveInheritances to True or False
+    makes no sense for this task type,
+    as only valid class diagrams (i.e. without composition cycles)
+    are generated.
+    |]
   | otherwise
   = checkClassConfigWithProperties classConfig defaultProperties
+  <|> checkCdConstraints classConfig allowNothing cdConstraints
   <|> checkCdMutations allowedCdMutations
   <|> checkOdDistributionConfig maxInstances odDistribution
   <|> checkObjectProperties objectProperties
@@ -686,7 +700,60 @@ defaultMatchCdOdInstance = MatchCdOdInstance {
     },
   diagrams = M.fromList [
     (1, ClassDiagram {
-      classNames = ["C", "D", "B", "A"],
+      classNames = ["A", "C", "D", "B"],
+      relationships = [
+        Aggregation {
+          aggregationName = "v",
+          aggregationPart = LimitedLinking {
+            linking = "D",
+            limits = (1, Nothing)
+            },
+          aggregationWhole = LimitedLinking {
+            linking = "C",
+            limits = (0, Nothing)
+            }
+          },
+        Association {
+          associationName = "z",
+          associationFrom = LimitedLinking {
+            linking = "B",
+            limits = (0, Just 2)
+            },
+          associationTo = LimitedLinking {
+            linking = "A",
+            limits = (1, Nothing)
+            }
+          },
+        Aggregation {
+          aggregationName = "w",
+          aggregationPart = LimitedLinking {
+            linking = "C",
+            limits = (0, Just 2)
+            },
+          aggregationWhole = LimitedLinking {
+            linking = "A",
+            limits = (1, Nothing)
+            }
+          },
+        Inheritance {
+          subClass = "B",
+          superClass = "C"
+          },
+        Composition {
+          compositionName = "y",
+          compositionPart = LimitedLinking {
+            linking = "D",
+            limits = (0, Just 1)
+            },
+          compositionWhole = LimitedLinking {
+            linking = "A",
+            limits = (0, Just 1)
+            }
+          }
+        ]
+      }),
+    (2, ClassDiagram {
+      classNames = ["C", "A", "D", "B"],
       relationships = [
         Inheritance {
           subClass = "C",
@@ -694,217 +761,143 @@ defaultMatchCdOdInstance = MatchCdOdInstance {
           },
         Inheritance {
           subClass = "B",
-          superClass = "A"
+          superClass = "C"
           },
         Composition {
-          compositionName = "w",
+          compositionName = "y",
           compositionPart = LimitedLinking {
-            linking = "C",
-            limits = (0, Just 2)
+            linking = "D",
+            limits = (0, Just 1)
             },
           compositionWhole = LimitedLinking {
-            linking = "D",
-            limits = (1, Just 1)
-            }
-          },
-        Aggregation {
-          aggregationName = "x",
-          aggregationPart = LimitedLinking {
-            linking = "D",
-            limits = (0, Just 1)
-            },
-          aggregationWhole = LimitedLinking {
             linking = "A",
-            limits = (1, Just 2)
-            }
-          },
-        Aggregation {
-          aggregationName = "y",
-          aggregationPart = LimitedLinking {
-            linking = "C",
-            limits = (1, Nothing)
-            },
-          aggregationWhole = LimitedLinking {
-            linking = "B",
-            limits = (1, Nothing)
-            }
-          }
-        ]
-      }),
-    (2, ClassDiagram {
-      classNames = ["C", "B", "A", "D"],
-      relationships = [
-        Association {
-          associationName = "z",
-          associationFrom = LimitedLinking {
-            linking = "B",
-            limits = (2, Nothing)
-            },
-          associationTo = LimitedLinking {
-            linking = "D",
             limits = (0, Just 1)
             }
           },
         Aggregation {
-          aggregationName = "x",
+          aggregationName = "v",
           aggregationPart = LimitedLinking {
             linking = "D",
-            limits = (0, Just 1)
-            },
-          aggregationWhole = LimitedLinking {
-            linking = "A",
-            limits = (1, Just 2)
-            }
-          },
-        Inheritance {
-          subClass = "B",
-          superClass = "A"
-          },
-        Aggregation {
-          aggregationName = "y",
-          aggregationPart = LimitedLinking {
-            linking = "C",
             limits = (1, Nothing)
             },
           aggregationWhole = LimitedLinking {
-            linking = "B",
-            limits = (1, Nothing)
-            }
-          },
-        Composition {
-          compositionName = "w",
-          compositionPart = LimitedLinking {
             linking = "C",
-            limits = (0, Just 2)
-            },
-          compositionWhole = LimitedLinking {
-            linking = "D",
-            limits = (1, Just 1)
+            limits = (0, Nothing)
             }
           }
         ]
       })
     ],
   hiddenReferenceCd  = Just $ ClassDiagram {
-    classNames = ["B", "C", "A", "D"],
+    classNames = ["C", "A", "D", "B"],
     relationships = [
-      Inheritance {
-        subClass = "D",
-        superClass = "B"
-        },
-      Composition {
-        compositionName = "w",
-        compositionPart = LimitedLinking {
+      Aggregation {
+        aggregationName = "w",
+        aggregationPart = LimitedLinking {
           linking = "C",
           limits = (0, Just 2)
           },
-        compositionWhole = LimitedLinking {
-          linking = "D",
-          limits = (1, Just 1)
-          }
-        },
-      Aggregation {
-        aggregationName = "x",
-        aggregationPart = LimitedLinking {
-          linking = "D",
-          limits = (0, Just 1)
-          },
         aggregationWhole = LimitedLinking {
           linking = "A",
-          limits = (1, Just 2)
-          }
-        },
-      Aggregation {
-        aggregationName = "y",
-        aggregationPart = LimitedLinking {
-          linking = "C",
-          limits = (1, Nothing)
-          },
-        aggregationWhole = LimitedLinking {
-          linking = "B",
           limits = (1, Nothing)
           }
         },
       Inheritance {
         subClass = "B",
-        superClass = "A"
+        superClass = "C"
+        },
+      Aggregation {
+        aggregationName = "v",
+        aggregationPart = LimitedLinking {
+          linking = "D",
+          limits = (2, Nothing)
+          },
+        aggregationWhole = LimitedLinking {
+          linking = "C",
+          limits = (0, Nothing)
+          }
+        },
+      Composition {
+        compositionName = "y",
+        compositionPart = LimitedLinking {
+          linking = "D",
+          limits = (0, Just 1)
+          },
+        compositionWhole = LimitedLinking {
+          linking = "A",
+          limits = (0, Just 1)
+          }
         }
       ]
     },
   instances = M.fromList [
-    ('a', ([2], ObjectDiagram {
+    ('a', ([], ObjectDiagram {
       objects = [
         Object {isAnonymous = False, objectName = "d", objectClass = "D"},
-        Object {isAnonymous = False, objectName = "b", objectClass = "B"},
-        Object {isAnonymous = False, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = True, objectName = "b1", objectClass = "B"}
-        ],
-      links = [
-        Link {linkLabel = "z", linkFrom = "b1", linkTo = "d"},
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "b"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "b"},
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "z", linkFrom = "b", linkTo = "d"},
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "b1"}
-        ]
-      })),
-    ('b', ([], ObjectDiagram {
-      objects = [
-        Object {isAnonymous = False, objectName = "b", objectClass = "B"},
-        Object {isAnonymous = True, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = False, objectName = "b1", objectClass = "B"},
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"}
-        ],
-      links = [
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "b1"},
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "b"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "b1"}
-        ]
-      })),
-    ('c', ([], ObjectDiagram {
-      objects = [
-        Object {isAnonymous = False, objectName = "c", objectClass = "C"},
         Object {isAnonymous = True, objectName = "d1", objectClass = "D"},
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"},
-        Object {isAnonymous = False, objectName = "c1", objectClass = "C"}
+        Object {isAnonymous = False, objectName = "a", objectClass = "A"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"}
         ],
       links = [
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "d1"},
-        Link {linkLabel = "y", linkFrom = "c1", linkTo = "d"},
-        Link {linkLabel = "w", linkFrom = "c1", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "d1", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "d1"},
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d1"}
+        Link {linkLabel = "y", linkFrom = "d", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "b"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"},
+        Link {linkLabel = "w", linkFrom = "b", linkTo = "a"}
         ]
       })),
-    ('d', ([1], ObjectDiagram {
+    ('b', ([2], ObjectDiagram {
       objects = [
-        Object {isAnonymous = True, objectName = "b", objectClass = "B"},
-        Object {isAnonymous = False, objectName = "d1", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "c1", objectClass = "C"},
         Object {isAnonymous = False, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"}
+        Object {isAnonymous = False, objectName = "d", objectClass = "D"},
+        Object {isAnonymous = True, objectName = "c2", objectClass = "C"}
         ],
       links = [
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d1"},
-        Link {linkLabel = "x", linkFrom = "d1", linkTo = "c"},
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "b"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "b"}
+        Link {linkLabel = "y", linkFrom = "d", linkTo = "c2"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "c1"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "c"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "c2"}
+        ]
+      })),
+    ('c', ([2], ObjectDiagram {
+      objects = [
+        Object {isAnonymous = False, objectName = "c", objectClass = "C"},
+        Object {isAnonymous = False, objectName = "d1", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"},
+        Object {isAnonymous = True, objectName = "d", objectClass = "D"}
+        ],
+      links = [
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "b"},
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "c"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"},
+        Link {linkLabel = "y", linkFrom = "d1", linkTo = "c"}
+        ]
+      })),
+    ('d', ([], ObjectDiagram {
+      objects = [
+        Object {isAnonymous = False, objectName = "d", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "a", objectClass = "A"},
+        Object {isAnonymous = True, objectName = "d1", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"}
+        ],
+      links = [
+        Link {linkLabel = "y", linkFrom = "d1", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "b"},
+        Link {linkLabel = "w", linkFrom = "b", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"}
         ]
       })),
     ('e', ([1], ObjectDiagram {
       objects = [
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"},
         Object {isAnonymous = False, objectName = "a", objectClass = "A"},
-        Object {isAnonymous = False, objectName = "b", objectClass = "B"},
-        Object {isAnonymous = True, objectName = "c", objectClass = "C"}
+        Object {isAnonymous = True, objectName = "d", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"}
         ],
       links = [
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "a"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "b"},
-        Link {linkLabel = "y", linkFrom = "c", linkTo = "b"}
+        Link {linkLabel = "y", linkFrom = "d", linkTo = "a"},
+        Link {linkLabel = "z", linkFrom = "b", linkTo = "a"},
+        Link {linkLabel = "w", linkFrom = "b", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"}
         ]
       }))
     ],
@@ -1016,6 +1009,7 @@ getRandomTask
 getRandomTask config = do
   let alloyCode = Changes.transform
         (classConfig config)
+        (cdConstraints config)
         (allowedCdMutations config)
         defaultProperties
         (withNonTrivialInheritance config)

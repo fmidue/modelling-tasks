@@ -8,9 +8,11 @@ import Capabilities.Diagrams.IO         ()
 import Capabilities.Graphviz.IO         ()
 import Modelling.CdOd.Types (
   ClassConfig (..),
+  CdConstraints (..),
   ObjectConfig (..),
   ObjectProperties (..),
   allCdMutations,
+  defaultCdConstraints,
   defaultOmittedDefaultMultiplicities,
   )
 import Modelling.CdOd.MatchCdOd (
@@ -30,6 +32,10 @@ main = do
   (s, seed) <- getArgs >>= evaluateArgs
   let config = MatchCdOdConfig {
           allowedCdMutations = allCdMutations,
+          cdConstraints = defaultCdConstraints {
+            preventWholePartCycles = False,
+            preventIsolatedClasses = False
+          },
           classConfig = ClassConfig {
               classLimits        = (4, 4),
               aggregationLimits  = (0, Just 2),

@@ -8,10 +8,12 @@ import Capabilities.Cache.IO            ()
 import Capabilities.Diagrams.IO         ()
 import Capabilities.Graphviz.IO         ()
 import Modelling.CdOd.Types (
+  CdConstraints (..),
   ClassConfig (..),
   ObjectConfig (..),
   ObjectProperties (..),
   allCdMutations,
+  defaultCdConstraints,
   defaultOmittedDefaultMultiplicities,
   )
 import Modelling.CdOd.Generate.MatchCdOd (
@@ -33,6 +35,11 @@ main = do
   (s, seed) <- getArgs >>= evaluateArgs
   let config = MatchCdOdConfig {
           allowedCdMutations = allCdMutations,
+          -- the legacy generator possibly simply ignores the next field:
+          cdConstraints = defaultCdConstraints {
+            preventWholePartCycles = False,
+            preventIsolatedClasses = False
+            },
           classConfig = ClassConfig {
               classLimits        = (4, 4),
               aggregationLimits  = (0, Just 2),
