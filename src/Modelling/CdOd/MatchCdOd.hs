@@ -4,6 +4,7 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE NondecreasingIndentation #-}
 {-# LANGUAGE PatternGuards #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -1043,18 +1044,19 @@ getODsFor config (cd:cds) = do
         $ mapMaybe relationshipName
         $ relationships cd3
   if referenceOnlyName
-    then getODsFor config cds
-    else do
-      [cd1, cd2] <- shuffleM [cd1', cd2']
-      alloyInstances <- lift $ getODInstances config cd1 cd2 cd3 $ length $ classNames cd1
-      maybeRandomInstances <- takeRandomInstances (odDistribution config) alloyInstances
-      case maybeRandomInstances of
-        Nothing      -> getODsFor config cds
-        Just randomInstances -> return $ Just (
-          M.fromList [(1, cd1), (2, cd2)],
-          cd3,
-          M.fromList $ zip ['a' ..] randomInstances
-          )
+  then getODsFor config cds
+  else do
+  -- The hotfix ends here.
+  [cd1, cd2] <- shuffleM [cd1', cd2']
+  alloyInstances <- lift $ getODInstances config cd1 cd2 cd3 $ length $ classNames cd1
+  maybeRandomInstances <- takeRandomInstances (odDistribution config) alloyInstances
+  case maybeRandomInstances of
+    Nothing      -> getODsFor config cds
+    Just randomInstances -> return $ Just (
+      M.fromList [(1, cd1), (2, cd2)],
+      cd3,
+      M.fromList $ zip ['a' ..] randomInstances
+      )
 
 getODInstances
   :: MonadAlloy m
