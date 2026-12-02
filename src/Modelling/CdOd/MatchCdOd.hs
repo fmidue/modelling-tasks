@@ -1036,16 +1036,24 @@ getODsFor config (cd:cds) = do
   cds'' <- lift $ mapM validChangeClassDiagram cds'
   [cd1', cd2', cd3] <- mapM shuffleClassAndConnectionOrder cds''
     >>= shuffleCdNames
-  [cd1, cd2] <- shuffleM [cd1', cd2']
-  alloyInstances <- lift $ getODInstances config cd1 cd2 cd3 $ length $ classNames cd1
-  maybeRandomInstances <- takeRandomInstances (odDistribution config) alloyInstances
-  case maybeRandomInstances of
-    Nothing      -> getODsFor config cds
-    Just randomInstances -> return $ Just (
-      M.fromList [(1, cd1), (2, cd2)],
-      cd3,
-      M.fromList $ zip ['a' ..] randomInstances
-      )
+  let visibleNames = nubOrd $ mapMaybe relationshipName
+        $ relationships cd1' ++ relationships cd2'
+      referenceOnlyName = any (`notElem` visibleNames)
+        $ mapMaybe relationshipName
+        $ relationships cd3
+  if referenceOnlyName
+    then getODsFor config cds
+    else do
+      [cd1, cd2] <- shuffleM [cd1', cd2']
+      alloyInstances <- lift $ getODInstances config cd1 cd2 cd3 $ length $ classNames cd1
+      maybeRandomInstances <- takeRandomInstances (odDistribution config) alloyInstances
+      case maybeRandomInstances of
+        Nothing      -> getODsFor config cds
+        Just randomInstances -> return $ Just (
+          M.fromList [(1, cd1), (2, cd2)],
+          cd3,
+          M.fromList $ zip ['a' ..] randomInstances
+          )
 
 getODInstances
   :: MonadAlloy m
