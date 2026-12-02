@@ -1036,9 +1036,7 @@ getODsFor config (cd:cds) = do
   cds'' <- lift $ mapM validChangeClassDiagram cds'
   [cd1', cd2', cd3] <- mapM shuffleClassAndConnectionOrder cds''
     >>= shuffleCdNames
-  -- A relationship name that occurs only in the hidden reference would be
-  -- dropped when converting the object diagram, so the shown diagram could
-  -- match a visible class diagram while still being labelled as matching none.
+  -- This is a hotfix for issue #721, and there might be a better solution.
   let visibleNames = nubOrd $ mapMaybe relationshipName
         $ relationships cd1' ++ relationships cd2'
       referenceOnlyName = any (`notElem` visibleNames)
