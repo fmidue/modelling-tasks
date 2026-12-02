@@ -4,6 +4,7 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE NondecreasingIndentation #-}
 {-# LANGUAGE PatternGuards #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -1049,6 +1050,16 @@ getODsFor config (cd:cds) = do
   cds'' <- lift $ mapM validChangeClassDiagram cds'
   [cd1', cd2', cd3] <- mapM shuffleClassAndConnectionOrder cds''
     >>= shuffleCdNames
+  -- This is a hotfix for issue #721, and there might be a better solution.
+  let visibleNames = nubOrd $ mapMaybe relationshipName
+        $ relationships cd1' ++ relationships cd2'
+      referenceOnlyName = any (`notElem` visibleNames)
+        $ mapMaybe relationshipName
+        $ relationships cd3
+  if referenceOnlyName
+  then getODsFor config cds
+  else do
+  -- The hotfix ends here.
   [cd1, cd2] <- shuffleM [cd1', cd2']
   alloyInstances <- lift $ getODInstances config cd1 cd2 cd3 $ length $ classNames cd1
   maybeRandomInstances <- takeRandomInstances (odDistribution config) alloyInstances
