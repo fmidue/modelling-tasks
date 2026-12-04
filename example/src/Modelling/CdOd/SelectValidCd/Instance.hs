@@ -27,6 +27,7 @@ import Modelling.Types                  (Change (..))
 
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
+  ExtraText (Collapsible),
   Language (English, German),
   )
 import Control.OutputCapable.Blocks.Generic.Type (
@@ -1120,3 +1121,492 @@ used as: SelectValidCdFormInputCheckboxesShuffled-Quiz
 -}
 task2025_repeat_09 :: ShuffleInstance SelectValidCdInstance
 task2025_repeat_09 = task2024_09
+
+{-|
+points: 0.2
+A variant with concept injection
+used as: SelectValidCdFormInputCheckboxesShuffled-Quiz
+-}
+task2026_11 :: ShuffleInstance SelectValidCdInstance
+task2026_11 = ShuffleInstance {
+  taskInstance = SelectValidCdInstance
+  { cdDrawSettings = CdDrawSettings
+      { omittedDefaults = OmittedDefaultMultiplicities
+          { aggregationWholeOmittedDefaultMultiplicity = Just ( 0, Nothing )
+          , associationOmittedDefaultMultiplicity = Just ( 0, Nothing )
+          , compositionWholeOmittedDefaultMultiplicity = Nothing
+          }
+      , printNames = True
+      , printNavigations = True
+      }
+  , classDiagrams = listToFM
+      [ ( 1
+        , InValidOption
+            { hint = Right (ObjectDiagram
+                { objects =
+                  [ Object
+                      { isAnonymous = False
+                      , objectName = "component"
+                      , objectClass = "Component"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "module"
+                      , objectClass = "Module"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "service"
+                      , objectClass = "Service"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "controller"
+                      , objectClass = "Controller"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "plugin"
+                      , objectClass = "Plugin"
+                      }
+                  ]
+                , links =
+                  [ Link
+                      { linkLabel = "isComponentOf"
+                      , linkFrom = "component"
+                      , linkTo = "service"
+                      }
+                  , Link
+                      { linkLabel = "isPartOf"
+                      , linkFrom = "controller"
+                      , linkTo = "module"
+                      }
+                  , Link
+                      { linkLabel = "isMemberOf"
+                      , linkFrom = "component"
+                      , linkTo = "controller"
+                      }
+                  , Link
+                      { linkLabel = "references"
+                      , linkFrom = "controller"
+                      , linkTo = "plugin"
+                      }
+                  , Link
+                      { linkLabel = "isIncludedIn"
+                      , linkFrom = "module"
+                      , linkTo = "controller"
+                      }
+                  , Link
+                      { linkLabel = "isPartOf"
+                      , linkFrom = "service"
+                      , linkTo = "module"
+                      }
+                  , Link
+                      { linkLabel = "connectsTo"
+                      , linkFrom = "controller"
+                      , linkTo = "plugin"
+                      }
+                  ]
+                })
+            , option = AnyClassDiagram
+                { anyClassNames =
+                  [ "Plugin"
+                  , "Module"
+                  , "Controller"
+                  , "Service"
+                  , "Component"
+                  ]
+                , anyRelationships =
+                  [ Right (Association
+                      { associationName = "references"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Just 2 )
+                          })
+                      })
+                  , Right (Composition
+                      { compositionName = "isPartOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Service", limits = ( 2, Just 2 ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Association
+                      { associationName = "connectsTo"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Nothing )
+                          })
+                      })
+                  , Right (Inheritance
+                      { subClass = "Controller", superClass = "Service" })
+                  , Right (Aggregation
+                      { aggregationName = "isMemberOf"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Nothing ) })
+                      })
+                  , Right (Composition
+                      { compositionName = "isComponentOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Nothing ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Aggregation
+                      { aggregationName = "isIncludedIn"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 1 ) })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Just 1 ) })
+                      })
+                  ]
+                }
+            }
+        )
+      , ( 2
+        , InValidOption
+            { hint = Left (Annotation
+                { annotated = (Change
+                    { add = Nothing
+                    , remove = (Just (Right (Composition
+                        { compositionName = "isSectionOf"
+                        , compositionPart = (LimitedLinking
+                            { linking = "Controller", limits = ( 0, Just 2 ) })
+                        , compositionWhole = (LimitedLinking
+                            { linking = "Component", limits = ( 1, Just 1 ) })
+                        })))
+                    })
+                , annotation = DefiniteArticle
+                })
+            , option = AnyClassDiagram
+                { anyClassNames =
+                  [ "Module"
+                  , "Service"
+                  , "Controller"
+                  , "Plugin"
+                  , "Component"
+                  ]
+                , anyRelationships =
+                  [ Right (Aggregation
+                      { aggregationName = "isHeldBy"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Just 1 ) })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Association
+                      { associationName = "manages"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Nothing ) })
+                      })
+                  , Right (Inheritance
+                      { subClass = "Service", superClass = "Component" })
+                  , Right (Composition
+                      { compositionName = "isPartOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Nothing )
+                          })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Aggregation
+                      { aggregationName = "isRegisteredIn"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Just 1 )
+                          })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Nothing ) })
+                      })
+                  , Right (Association
+                      { associationName = "supervises"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 2 ) })
+                      })
+                  , Right (Composition
+                      { compositionName = "isElementOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Controller", limits = ( 2, Just 2 ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Module", limits = ( 1, Just 1 ) })
+                      })
+                  , Right (Composition
+                      { compositionName = "isSectionOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Just 2 ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Component", limits = ( 1, Just 1 ) })
+                      })
+                  ]
+                }
+            }
+        )
+      , ( 3
+        , InValidOption
+            { hint = Left (Annotation
+                { annotated = (Change
+                    { add = Nothing
+                    , remove = (Just (Right (Composition
+                        { compositionName = "isPartOf"
+                        , compositionPart = (LimitedLinking
+                            { linking = "Component", limits = ( 2, Just 2 ) })
+                        , compositionWhole = (LimitedLinking
+                            { linking = "Plugin"
+                            , limits = ( 1, Just 2 )
+                            })
+                        })))
+                    })
+                , annotation = DefiniteArticle
+                })
+            , option = AnyClassDiagram
+                { anyClassNames =
+                  [ "Module"
+                  , "Component"
+                  , "Controller"
+                  , "Plugin"
+                  , "Service"
+                  ]
+                , anyRelationships =
+                  [ Right (Composition
+                      { compositionName = "isComponentOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Controller", limits = ( 2, Just 2 ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Association
+                      { associationName = "coordinates"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Nothing ) })
+                      })
+                  , Right (Association
+                      { associationName = "leads"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Just 2 ) })
+                      })
+                  , Right (Composition
+                      { compositionName = "isPartOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Component", limits = ( 2, Just 2 ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 1, Just 2 )
+                          })
+                      })
+                  , Right (Composition
+                      { compositionName = "isElementOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Nothing ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Aggregation
+                      { aggregationName = "isMemberOf"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Just 1 )
+                          })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Inheritance
+                      { subClass = "Module", superClass = "Component" })
+                  , Right (Aggregation
+                      { aggregationName = "isIncludedIn"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Just 1 ) })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Nothing ) })
+                      })
+                  ]
+                }
+            }
+        )
+      , ( 4
+        , InValidOption
+            { hint = Right (ObjectDiagram
+                { objects =
+                  [ Object
+                      { isAnonymous = False
+                      , objectName = "plugin"
+                      , objectClass = "Plugin"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "controller"
+                      , objectClass = "Controller"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "component"
+                      , objectClass = "Component"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "module"
+                      , objectClass = "Module"
+                      }
+                  , Object
+                      { isAnonymous = False
+                      , objectName = "service"
+                      , objectClass = "Service"
+                      }
+                  ]
+                , links =
+                  [ Link
+                      { linkLabel = "communicatesWith"
+                      , linkFrom = "plugin"
+                      , linkTo = "service"
+                      }
+                  , Link
+                      { linkLabel = "isComponentOf"
+                      , linkFrom = "plugin"
+                      , linkTo = "controller"
+                      }
+                  , Link
+                      { linkLabel = "isPartOf"
+                      , linkFrom = "component"
+                      , linkTo = "module"
+                      }
+                  , Link
+                      { linkLabel = "isComponentOf"
+                      , linkFrom = "module"
+                      , linkTo = "controller"
+                      }
+                  , Link
+                      { linkLabel = "isHeldBy"
+                      , linkFrom = "component"
+                      , linkTo = "plugin"
+                      }
+                  , Link
+                      { linkLabel = "directs"
+                      , linkFrom = "plugin"
+                      , linkTo = "service"
+                      }
+                  , Link
+                      { linkLabel = "isRegisteredIn"
+                      , linkFrom = "controller"
+                      , linkTo = "plugin"
+                      }
+                  ]
+                })
+            , option = AnyClassDiagram
+                { anyClassNames =
+                  [ "Service"
+                  , "Plugin"
+                  , "Module"
+                  , "Controller"
+                  , "Component"
+                  ]
+                , anyRelationships =
+                  [ Right (Aggregation
+                      { aggregationName = "isHeldBy"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Just 1 ) })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Nothing )
+                          })
+                      })
+                  , Right (Association
+                      { associationName = "communicatesWith"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Just 1 )
+                          })
+                      , associationTo = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Just 2 ) })
+                      })
+                  , Right (Association
+                      { associationName = "directs"
+                      , associationFrom = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 1 ) })
+                      , associationTo = (LimitedLinking
+                          { linking = "Service", limits = ( 0, Nothing ) })
+                      })
+                  , Right (Composition
+                      { compositionName = "isPartOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Component", limits = ( 0, Nothing ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Module", limits = ( 0, Just 1 ) })
+                      })
+                  , Right (Inheritance
+                      { subClass = "Plugin", superClass = "Module" })
+                  , Right (Composition
+                      { compositionName = "isComponentOf"
+                      , compositionPart = (LimitedLinking
+                          { linking = "Module", limits = ( 2, Just 2 ) })
+                      , compositionWhole = (LimitedLinking
+                          { linking = "Controller", limits = ( 1, Just 1 ) })
+                      })
+                  , Right (Aggregation
+                      { aggregationName = "isRegisteredIn"
+                      , aggregationPart = (LimitedLinking
+                          { linking = "Controller", limits = ( 0, Just 1 ) })
+                      , aggregationWhole = (LimitedLinking
+                          { linking = "Plugin"
+                          , limits = ( 0, Just 1 )
+                          })
+                      })
+                  ]
+                }
+            }
+        )
+      ]
+  , showExtendedFeedback = True
+  , showSolution = True
+  , taskText =
+    [ Paragraph
+      [ Translated (listToFM
+          [ ( English, "Consider the following class diagram candidates:" )
+          , ( German
+            , "Betrachten Sie die folgenden Klassendiagrammkandidaten:"
+            )
+          ])
+      ]
+    , Special CdCandidates
+    , Paragraph
+      [ Translated (listToFM
+          [ ( English
+            , "Which of these class diagram candidates are valid class diagrams?"
+            )
+          , ( German
+            , "Welche dieser Klassendiagrammkandidaten sind g\252ltige Klassendiagramme?"
+            )
+          ])
+      ]
+    ]
+  , addTexts =
+    [ Collapsible False (listToFM
+        [ ( English, "Hint on the validity of class diagrams" )
+        , ( German, "Hinweis zur G\252ltigkeit von Klassendiagrammen" )
+        ]) (listToFM
+        [ ( English
+          , "One reason for not considering a class diagram valid is if it cannot actually be instantiated, i.e., if there exists no object diagram conforming to it."
+          )
+        , ( German
+          , "Ein Grund daf\252r, ein Klassendiagramm nicht als g\252ltig anzusehen, ist, wenn es gar nicht instanziiert werden kann, d.h., wenn kein dazu passendes Objektdiagramm existiert."
+          )
+        ])
+    ]
+  },
+  allowLayoutMangling = True,
+  shuffleNames = False,
+  shuffleOptions = True
+  }
