@@ -167,6 +167,10 @@ import Modelling.CdOd.NameCdError.Config (
   task2025_repeat_05,
   task2025_54,
   task2025_repeat_06,
+  task2026_04,
+  task2026_05,
+  task2026_06,
+  task2026_07,
   )
 import Modelling.CdOd.NameCdError.Instance (
   task2024_14,
@@ -183,6 +187,8 @@ import Modelling.CdOd.RepairCd.Config (
   task2024_55,
   task2025_repeat_12,
   task2025_repeat_13,
+  task2026_13,
+  task2026_14,
   )
 import Modelling.CdOd.SelectValidCd (
   checkSelectValidCdConfig,
@@ -201,6 +207,10 @@ import Modelling.CdOd.SelectValidCd.Config (
   task2025_repeat_10,
   task2025_53,
   task2025_repeat_11,
+  task2026_08,
+  task2026_09,
+  task2026_10,
+  task2026_12,
   )
 import Modelling.CdOd.SelectValidCd.Instance (
   task2024_05,
@@ -782,3 +792,24 @@ spec =
         checkFindAuxiliaryPetriNodesConfig task2025_repeat_65 `shouldBe` Nothing
       it "task66" $
         checkFindAuxiliaryPetriNodesConfig task2025_repeat_66 `shouldBe` Nothing
+    describe "2026" $ do
+      it "task04" $
+        checkNameCdErrorConfig task2026_04 `shouldBe` Nothing
+      it "task05" $
+        checkNameCdErrorConfig task2026_05 `shouldBe` Nothing
+      it "task06" $
+        checkNameCdErrorConfig task2026_06 `shouldBe` Nothing
+      it "task07" $
+        checkNameCdErrorConfig task2026_07 `shouldBe` Nothing
+      it "task08" $
+        checkSelectValidCdConfig task2026_08 `shouldBe` Nothing
+      it "task09" $
+        checkSelectValidCdConfig task2026_09 `shouldBe` Nothing
+      it "task10" $
+        checkSelectValidCdConfig task2026_10 `shouldBe` Nothing
+      it "task12" $
+        checkSelectValidCdConfig task2026_12 `shouldBe` Nothing
+      it "task13" $
+        checkRepairCdConfig task2026_13 `shouldBe` Nothing
+      it "task14" $
+        checkRepairCdConfig task2026_14 `shouldBe` Nothing
