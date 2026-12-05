@@ -207,10 +207,11 @@ checkSelectASInstance inst
   | otherwise
   = Nothing
   where
-    (net, actionNameToPetriKey) = netAndMap $ convertToPetriNet $ activityDiagram inst
-    isValid s = validActionSequenceWithPetri s net actionNameToPetriKey
+    ad = activityDiagram inst
+    (net, actionNameToPetriKey) = netAndMap $ convertToPetriNet ad
+    isValid s = validActionSequenceWithPetri s ad net actionNameToPetriKey
     (corrects, wrongs) = bimap (map snd) (map snd) $ partition fst $ M.elems $ actionSequences inst
-    actionNodeNames = map name $ filter isActionNode $ nodes $ activityDiagram inst
+    actionNodeNames = map name $ filter isActionNode $ nodes ad
 
 
 data SelectASSolution = SelectASSolution {
