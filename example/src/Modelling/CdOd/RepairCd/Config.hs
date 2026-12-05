@@ -422,3 +422,90 @@ used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
 -}
 task2025_repeat_13 :: RepairCdConfig
 task2025_repeat_13 = task2024_13
+
+{-|
+points: 0.2
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+variant 2: semantic variant, repairing a specific relationship in an invalid (composition) cycle
+the number of finally assigned instances: 58
+average generation time per instance on the cluster (without considering concurrency): 5:24min
+total run time on the cluster (not including queuing time): 5:54min
+average CPU usage: 102.24%
+average memory usage: 1816.74 MB
+used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2026_13 :: RepairCdConfig
+task2026_13 = RepairCdConfig
+    { allowedCdMutations =
+        [ MutateRelationship ChangeKind,
+          MutateRelationship FlipInheritance,
+          MutateRelationship FlipNonInheritance
+        ],
+      allowedProperties =
+        AllowedProperties
+          { compositionCycles = True,
+            doubleRelationships = False,
+            inheritanceCycles = False,
+            invalidInheritanceLimits = False,
+            reverseInheritances = False,
+            reverseRelationships = False,
+            selfInheritances = False,
+            selfRelationships = False,
+            wrongAssociationLimits = False,
+            wrongCompositionLimits = False
+          },
+      articleToUse = UseDefiniteArticleWherePossible,
+      cdConstraints =
+        CdConstraints
+          { anyCompositionCyclesInvolveInheritances = Just False,
+            preventWholePartCycles = False,
+            preventIsolatedClasses = True,
+            onlyCommonMultiplicities = Just True
+          },
+      classConfig =
+        ClassConfig
+          { classLimits = (5, 5),
+            aggregationLimits = (1, Just 2),
+            associationLimits = (2, Just 3),
+            compositionLimits = (2, Just 3),
+            inheritanceLimits = (1, Just 1),
+            relationshipLimits = (7, Just 7)
+          },
+      drawSettings =
+        CdDrawSettings
+          { omittedDefaults =
+              OmittedDefaultMultiplicities
+                { aggregationWholeOmittedDefaultMultiplicity = Nothing,
+                  associationOmittedDefaultMultiplicity = Nothing,
+                  compositionWholeOmittedDefaultMultiplicity = Nothing
+                },
+            printNames = True,
+            printNavigations = True
+          },
+      maxInstances = Just 4000,
+      objectProperties =
+        ObjectProperties
+          { anonymousObjectProportion = 0 % 1,
+            completelyInhabited = Just True,
+            hasLimitedIsolatedObjects = False,
+            hasSelfLoops = Nothing,
+            usesEveryRelationshipName = Just True
+          },
+      printExtendedFeedback = False,
+      printSolution = True,
+      timeout = Nothing,
+      useNames = False,
+      extraTexts = []
+    }
+
+{-|
+points: 0.2
+shared same instances and concept injection as task2026_13 (58/100)
+variant 3: scenario variant, repairing a specific relationship violating the description
+the number of finally assigned instances: 55
+used LLM for story generation: Qwen3.6-35b-a3b
+used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2026_14 :: RepairCdConfig
+task2026_14 = task2026_13
