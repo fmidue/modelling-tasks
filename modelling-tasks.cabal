@@ -34,7 +34,6 @@ library
   exposed-modules:
       Modelling.ActivityDiagram.ActionSequences
       Modelling.ActivityDiagram.Alloy
-      Modelling.ActivityDiagram.Auxiliary.Parser
       Modelling.ActivityDiagram.Config
       Modelling.ActivityDiagram.Datatype
       Modelling.ActivityDiagram.EnterAS
@@ -49,6 +48,7 @@ library
       Modelling.ActivityDiagram.SelectPetri
       Modelling.ActivityDiagram.Shuffle
       Modelling.Auxiliary.Common
+      Modelling.Auxiliary.Diagrams
       Modelling.Auxiliary.Shuffle.All
       Modelling.Auxiliary.Shuffle.NamesAndLayout
       Modelling.Auxiliary.Output
@@ -61,6 +61,7 @@ library
       Modelling.CdOd.MatchCdOd
       Modelling.CdOd.NameCdError
       Modelling.CdOd.Output
+      Modelling.CdOd.Phrasing
       Modelling.CdOd.RepairCd
       Modelling.CdOd.SelectValidCd
       Modelling.CdOd.Types
@@ -86,8 +87,6 @@ library
   other-modules:
       Modelling.ActivityDiagram.Auxiliary.ActionSequences
       Modelling.ActivityDiagram.Auxiliary.PetriValidation
-      Modelling.Auxiliary.Diagrams
-      Modelling.CdOd.Phrasing
       Modelling.CdOd.Phrasing.Common
       Modelling.CdOd.Phrasing.English
       Modelling.CdOd.Phrasing.German
@@ -131,7 +130,7 @@ library
     , latex-svg-image
     , lens
     , mtl
-    , output-blocks >=0.5.0.1 && <0.6
+    , output-blocks >=0.6.0.0 && <0.7
     , parsec
     , polysemy-plugin
     , random
@@ -153,7 +152,6 @@ test-suite modelling-tasks-test
       Modelling.ActivityDiagram.ActionSequencesActivityFinalSpec
       Modelling.ActivityDiagram.ActionSequencesSpec
       Modelling.ActivityDiagram.AlloySpec
-      Modelling.ActivityDiagram.Auxiliary.ParserSpec
       Modelling.ActivityDiagram.ConfigSpec
       Modelling.ActivityDiagram.EnterASSpec
       Modelling.ActivityDiagram.FindAuxiliaryPetriNodesSpec
@@ -162,6 +160,7 @@ test-suite modelling-tasks-test
       Modelling.ActivityDiagram.PetriNetSpec
       Modelling.ActivityDiagram.SelectASSpec
       Modelling.ActivityDiagram.SelectPetriSpec
+      Modelling.Auxiliary.DiagramsSpec
       Modelling.CdOd.CD2Alloy.TransformSpec
       Modelling.CdOd.CdAndChanges.InstanceSpec
       Modelling.CdOd.DifferentNamesSpec
@@ -175,6 +174,7 @@ test-suite modelling-tasks-test
       Modelling.Common
       Modelling.PetriNet.AlloySpec
       Modelling.PetriNet.ConcurrencySpec
+      Modelling.PetriNet.ConflictPlacesSpec
       Modelling.PetriNet.ConflictSpec
       Modelling.PetriNet.DiagramSpec
       Modelling.PetriNet.MatchToMathSpec
@@ -233,7 +233,7 @@ test-suite modelling-tasks-test
     , lens
     , modelling-tasks
     , mtl
-    , output-blocks >=0.5.0.1 && <0.6
+    , output-blocks >=0.6.0.0 && <0.7
     , parsec
     , polysemy-plugin
     , process

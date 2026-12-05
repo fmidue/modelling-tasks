@@ -5,7 +5,6 @@ module Modelling.ActivityDiagram.EnterAs.Config where
 import Modelling.ActivityDiagram.Config (AdConfig(..))
 import Modelling.ActivityDiagram.EnterAS (EnterASConfig(..))
 
-import Control.OutputCapable.Blocks     (ExtraText (..))
 
 {-|
 points: 0.15
@@ -30,7 +29,7 @@ task2023_35 = EnterASConfig {
   answerLength = (10, 10),
   rejectLongerThan = Nothing,
   printSolution = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -56,7 +55,7 @@ task2023_36 = EnterASConfig {
   answerLength = (14, 14),
   rejectLongerThan = Nothing,
   printSolution = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -82,7 +81,7 @@ task2024_41 = EnterASConfig {
   answerLength = (11, 11),
   rejectLongerThan = Nothing,
   printSolution = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -117,9 +116,25 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 19:42min
 average CPU usage: 100%
 average memory usage: 2297.78 MB
+used as: EnterASUnAvailable-Quiz (at the time)
 -}
 task2025_44 :: EnterASConfig
 task2025_44 = task2024_41
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 19:12min
+total run time on the cluster (not including queuing time): 19:49min
+average CPU usage: 100%
+average memory usage: 2296.90 MB
+used as: EnterASFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_55 :: EnterASConfig
+task2025_repeat_55 = task2025_44{
+  rejectLongerThan = Just 11
+}
 
 {-|
 points: 0.15
@@ -129,9 +144,25 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 19:10min
 average CPU usage: 100%
 average memory usage: 2273.13 MB
+used as: EnterASUnAvailable-Quiz (at the time)
 -}
 task2025_45 :: EnterASConfig
 task2025_45 = task2024_42
+
+{-|
+points: 0.125
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 18:07min
+total run time on the cluster (not including queuing time): 18:37min
+average CPU usage: 99.99%
+average memory usage: 2274.62 MB
+used as: EnterASFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_56 :: EnterASConfig
+task2025_repeat_56 = task2025_45{
+  rejectLongerThan = Just 14
+}
 
 {-|
 points: 0.1
@@ -141,6 +172,20 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 18:29min
 average CPU usage: 100%
 average memory usage: 2278.10 MB
+used as: EnterASUnAvailable-Quiz (at the time)
 -}
 task2025_64 :: EnterASConfig
 task2025_64 = task2025_45
+
+{-|
+points: 0.125
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 18:05min
+total run time on the cluster (not including queuing time): 18:30min
+average CPU usage: 100%
+average memory usage: 2279.90 MB
+used as: EnterASFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_57 :: EnterASConfig
+task2025_repeat_57 = task2025_repeat_56

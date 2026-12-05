@@ -34,7 +34,7 @@ task2023_39 = MatchPetriConfig {
   presenceOfSinkTransitionsForFinals = Nothing,
   withActivityFinalInForkBlocks = Nothing,
   printSolution = True,
-  extraText = finalNodesAdvice
+  extraTexts = [finalNodesAdvice]
   }
 
 {-|
@@ -63,7 +63,7 @@ task2023_40 = MatchPetriConfig {
   presenceOfSinkTransitionsForFinals = Nothing,
   withActivityFinalInForkBlocks = Nothing,
   printSolution = True,
-  extraText = finalNodesAdvice
+  extraTexts = [finalNodesAdvice]
   }
 
 {-|
@@ -108,7 +108,7 @@ task2024_70 = MatchPetriConfig {
   presenceOfSinkTransitionsForFinals = Just True,
   withActivityFinalInForkBlocks = Just False,
   printSolution = True,
-  extraText = finalNodesAdvice
+  extraTexts = [finalNodesAdvice]
   }
 
 {-|
@@ -137,7 +137,7 @@ task2024_71 = MatchPetriConfig {
   presenceOfSinkTransitionsForFinals = Nothing,
   withActivityFinalInForkBlocks = Just False,
   printSolution = True,
-  extraText = finalNodesAdvice
+  extraTexts = [finalNodesAdvice]
   }
 
 {-|
@@ -148,6 +148,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 40:26min
 average CPU usage: 100%
 average memory usage: 9190.32 MB
+used as: MatchPetriUnAvailable-Quiz (at the time)
 -}
 task2025_48 :: MatchPetriConfig
 task2025_48 = MatchPetriConfig {
@@ -170,8 +171,21 @@ task2025_48 = MatchPetriConfig {
     presenceOfSinkTransitionsForFinals = Nothing,
     withActivityFinalInForkBlocks = Nothing,
     printSolution = True,
-    extraText = finalNodesAdvice
+    extraTexts = [finalNodesAdvice]
     }
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 39:48min
+total run time on the cluster (not including queuing time): 40:46min
+average CPU usage: 100%
+average memory usage: 9202.17 MB
+used as: MatchPetriFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_61 :: MatchPetriConfig
+task2025_repeat_61 = task2025_48
 
 {-|
 points: 0.15
@@ -181,6 +195,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 49:04min
 average CPU usage: 99.24%
 average memory usage: 2268.47 MB
+used as: MatchPetriUnAvailable-Quiz (at the time)
 -}
 task2025_49 :: MatchPetriConfig
 task2025_49 = MatchPetriConfig {
@@ -203,8 +218,21 @@ task2025_49 = MatchPetriConfig {
     presenceOfSinkTransitionsForFinals = Nothing,
     withActivityFinalInForkBlocks = Nothing,
     printSolution = True,
-    extraText = finalNodesAdvice
+    extraTexts = [finalNodesAdvice]
     }
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 40:33min
+total run time on the cluster (not including queuing time): 48:56min
+average CPU usage: 99.25%
+average memory usage: 2266.64 MB
+used as: MatchPetriFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_62 :: MatchPetriConfig
+task2025_repeat_62 = task2025_49
 
 {-|
 points: 0.1
@@ -214,6 +242,20 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 46:16min
 average CPU usage: 99.26%
 average memory usage: 2265.84 MB
+used as: MatchPetriUnAvailable-Quiz (at the time)
 -}
 task2025_66 :: MatchPetriConfig
 task2025_66 = task2025_49
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 38:36min
+total run time on the cluster (not including queuing time): 48:02min
+average CPU usage: 99.32%
+average memory usage: 2266.29 MB
+used as: MatchPetriFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_63 :: MatchPetriConfig
+task2025_repeat_63 = task2025_49

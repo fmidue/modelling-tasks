@@ -73,9 +73,11 @@ import Data.Data                        (Data)
 import Modelling.PetriNet.Reach.Draw    (drawToFile, isPetriDrawable)
 import Modelling.PetriNet.Reach.Filter (
   FilterConfig (..),
+  Sequential (..),
   shouldDiscardSolutions,
   defaultFilterConfig,
   hasSpaceballsPrefix,
+  longestSequentialPrefix,
   noFiltering,
   )
 import Modelling.PetriNet.Reach.Property (
@@ -83,7 +85,7 @@ import Modelling.PetriNet.Reach.Property (
   validate,
   )
 import Modelling.PetriNet.Reach.Roll    (netLimitsFiltered, simpleConnectionGenerator)
-import Modelling.PetriNet.Reach.Step    (executes, successors)
+import Modelling.PetriNet.Reach.Step    (executes, executeSequence, successors)
 import Modelling.PetriNet.Reach.Type (
   ArrowDensityConstraints(..),
   Capacity (Unbounded),
@@ -100,6 +102,9 @@ import Modelling.PetriNet.Reach.Type (
   mapState,
   mark,
   noArrowDensityConstraints,
+  placesFromOneTo,
+  transitionFromNumber,
+  transitionsFromOneTo,
   )
 
 import Control.Applicative              (Alternative, (<|>))
@@ -109,16 +114,20 @@ import Control.Monad.Catch              (MonadCatch, MonadThrow)
 import Control.Monad.Extra              (findM, whenJust)
 import Control.Monad.Trans.Maybe        (MaybeT (MaybeT, runMaybeT))
 import Modelling.PetriNet.Reach.ConfigValidation (
+  checkBaseInstance,
   checkBasicPetriConfig,
   checkFilterConfigWith,
+  checkSolutionLength,
   )
 import Control.OutputCapable.Blocks (
   ArticleToUse (IndefiniteArticle),
+  ExtraText,
   GenericOutputCapable (assertion, code, image, indent, refuse, paragraph, text),
   LangM,
   MinimumThreshold (MinimumThreshold),
   OutputCapable,
   Rated,
+  extra,
   collapsed,
   english,
   german,
@@ -136,6 +145,7 @@ import Control.Monad.Trans.Random       (RandT, evalRandT)
 import System.Random.Shuffle            (shuffleM)
 import Data.Bifunctor                   (Bifunctor (second), bimap)
 import Data.Either.Combinators          (whenRight)
+import Data.Either.Extra                (fromEither)
 import Data.Foldable                    (sequenceA_, traverse_)
 import Data.GraphViz                    (GraphvizCommand (..))
 import Data.List                        (singleton, transpose)
@@ -147,17 +157,30 @@ import Data.Typeable                    (Typeable)
 #endif
 import GHC.Generics                     (Generic)
 
-verifyReach :: (Ord a, Ord t, OutputCapable m, Show a, Show t)
-  => ReachInstance a t
+verifyReach :: (Ord a, OutputCapable m, Show a)
+  => ReachInstance a Transition
   -> LangM m
-verifyReach inst = do
-  let n = petriNet (netGoal inst)
+verifyReach inst@ReachInstance{..} = do
+  let n = petriNet netGoal
   validate Default n
-  validate Default $ n { start = goal (netGoal inst) }
-  assertion (showGoalNet inst || showPlaceNames inst) $ translate $ do
+  validate Default $ n { start = goal netGoal }
+  assertion (showGoalNet || showPlaceNames) $ translate $ do
     english "At least one of goal net or place names must be shown."
     german "Mindestens eines von Zielnetz oder Plätze-Namen muss angezeigt werden."
+  checkBaseInstance minLength noLongerThan withLengthHint rejectSpaceballsLength
+  traverse_
+    (\ts ->
+      reachSyntax True inst ts
+      *> checkSolutionLength minLength withLengthHint ts
+      *> checkReachesGoal n ts)
+    $ fromEither shortestSolutions
   pure ()
+  where
+    checkReachesGoal n ts = assertion
+      (executeSequence n ts == Just (goal netGoal))
+      $ translate $ do
+          english "Solution sequence reaches the goal marking?"
+          german "Lösungssequenz erreicht die Zielmarkierung?"
 
 reachTask
   :: (
@@ -190,6 +213,7 @@ reachTask showInputHelp path inst = do
     (minLength inst)
     (withMinLengthHint inst)
     (Just g)
+    (addTexts inst)
   where
     n = petriNet (netGoal inst)
     drawFileWithSettings = drawToFile (not $ showPlaceNames inst) False path (drawUsing (netGoal inst))
@@ -203,8 +227,9 @@ reportReachFor
   -> Int
   -> Bool
   -> Maybe (Either FilePath String)
+  -> [ExtraText]
   -> LangM m
-reportReachFor showInputHelp img noLonger lengthHint minLength showMinLengthHint maybeGoal = do
+reportReachFor showInputHelp img noLonger lengthHint minLength showMinLengthHint maybeGoal addTexts = do
   paragraph $ translate $ do
     english "For the Petri net"
     german "Gesucht ist für das Petrinetz"
@@ -225,7 +250,7 @@ reportReachFor showInputHelp img noLonger lengthHint minLength showMinLengthHint
       english "State your answer as a sequence of the following kind:"
       german "Geben Sie Ihre Antwort als Auflistung der folgenden Art an:"
    let
-      (t1, t2, t3) = (Transition 1, Transition 2, Transition 3)
+      (t1, t2, t3) = (transitionFromNumber 1, transitionFromNumber 2, transitionFromNumber 3)
       showT = show . ShowTransition
       (st1, st2, st3) = (showT t1, showT t2, showT t3)
    code $ show $ TransitionsList [t1, t2, t3]
@@ -285,6 +310,7 @@ reportReachFor showInputHelp img noLonger lengthHint minLength showMinLengthHint
           english "Hint on solution length"
           german "Hinweis zur Lösungslänge"
   unless (null hints) $ collapsed True titleText $ sequenceA_ hints
+  extra addTexts
   pure ()
 
 reachInitial :: ReachInstance s Transition -> TransitionsList
@@ -292,14 +318,18 @@ reachInitial = TransitionsList . reverse . S.toList . transitions . petriNet . n
 
 reachSyntax
   :: OutputCapable m
-  => ReachInstance s Transition
+  => Bool
+  -- ^ Whether to do a full check. If False, only check for Spaceballs pattern.
+  -> ReachInstance s Transition
   -> [Transition]
   -> LangM m
-reachSyntax inst ts =
+reachSyntax fullCheck inst ts =
+ when fullCheck (
   do transitionsValid (petriNet (netGoal inst)) ts
      isNoLonger (noLongerThan inst) ts
-     rejectSpaceballsPattern (rejectSpaceballsLength inst) ts
      pure ()
+ )
+ *> rejectSpaceballsPattern (rejectSpaceballsLength inst) ts
 
 transitionsValid :: OutputCapable m => Net s Transition -> [Transition] -> LangM m
 transitionsValid n =
@@ -371,7 +401,7 @@ reachEvaluation path reach ts =
     ((==) . goal . netGoal)
     minLength
     reachInstance
-    ts
+    (length ts)
     eitherOutcome
   where
     reachInstance = toShowReachInstance reach
@@ -403,18 +433,17 @@ assertReachPoints
   -> (i -> a -> Bool)
   -> (i -> Int)
   -> i
-  -> [b]
+  -> Int
   -> Either Int a
   -> Rated m
-assertReachPoints aCorrectSolution p size inst ts eitherOutcome = do
+assertReachPoints aCorrectSolution p size inst numberOfTransitions eitherOutcome = do
   let points = either
         partly
-        (\x -> if p inst x then 1 else partly $ length ts)
+        (\x -> if p inst x then 1 else partly numberOfTransitions)
         eitherOutcome
   printSolutionAndAssertWithMinimum
     (MinimumThreshold $ 1 % 3)
-    False
-    ((IndefiniteArticle,) <$> aCorrectSolution)
+    ((False,IndefiniteArticle,) <$> aCorrectSolution)
     points
   where
     partly x = partiallyCorrect x $ size inst
@@ -439,13 +468,13 @@ isNoLonger maybeMaxLength ts =
         ]
 
 rejectSpaceballsPattern
-  :: (Enum t, Eq t, OutputCapable m, Show t)
+  :: (Eq t, OutputCapable m, Sequential t, Show t)
   => Maybe Int
   -> [t]
   -> LangM m
 rejectSpaceballsPattern maybeRejectSpaceballsLength ts =
   when (maybe False (`hasSpaceballsPrefix` ts) maybeRejectSpaceballsLength) $ do
-    let longestSpaceballsPrefix = findLongestSpaceballsPrefix ts
+    let longestSpaceballsPrefix = longestSequentialPrefix ts
         prefixString = show longestSpaceballsPrefix
     refuse $ paragraph $ translate $ do
       english $ concat [
@@ -458,13 +487,6 @@ rejectSpaceballsPattern maybeRejectSpaceballsLength ts =
         prefixString,
         ", die Sie eingereicht haben, wäre vielleicht eine gute PIN im Spaceballs-Film gewesen, ist hier aber nicht korrekt."
         ]
-
--- | Find the longest Spaceballs-like prefix in a sequence
--- A Spaceballs prefix is one where elements follow the pattern [x, x+1, x+2, ...]
-findLongestSpaceballsPrefix :: (Enum a, Eq a) => [a] -> [a]
-findLongestSpaceballsPrefix [] = []
-findLongestSpaceballsPrefix (x:xs) =
-  x : map snd (takeWhile (uncurry (==)) (zip [succ x ..] xs))
 
 data ReachInstance s t = ReachInstance {
   netGoal           :: NetGoal s t,
@@ -480,6 +502,7 @@ data ReachInstance s t = ReachInstance {
   shortestSolutions :: Either (NonEmpty [t]) (NonEmpty [t]),
   withLengthHint    :: Maybe Int,
   withMinLengthHint :: Bool,
+  addTexts          :: [ExtraText],
   -- | Minimum length of Spaceballs PIN pattern to reject during syntax checking.
   -- If set to @Just n@, sequences starting with @n@ or more consecutive transitions
   -- (e.g., @[t1, t2, t3, t4]@) will be rejected.
@@ -516,6 +539,7 @@ bimapReachInstance f g ReachInstance {..} = ReachInstance {
     shortestSolutions = bimap (fmap (map g)) (fmap (map g)) shortestSolutions,
     withLengthHint    = withLengthHint,
     withMinLengthHint = withMinLengthHint,
+    addTexts          = addTexts,
     rejectSpaceballsLength = rejectSpaceballsLength
     }
 
@@ -549,6 +573,7 @@ data ReachConfig = ReachConfig {
   showMinLengthHint   :: Bool,
   showTargetNet       :: Bool,
   showPlaceNamesInNet :: Bool,
+  extraTexts          :: [ExtraText],
   filterConfig        :: FilterConfig
   }
   deriving (Generic, Read, Show)
@@ -602,6 +627,7 @@ defaultReachConfig = ReachConfig {
   showMinLengthHint   = True,
   showTargetNet       = True,
   showPlaceNamesInNet = False,
+  extraTexts          = [],
   filterConfig        = defaultFilterConfig { forbiddenCycleLengths = [], requireCycleLengthsAny = [3], transitionCoverageRequirement = 1 % 2 }
   }
 
@@ -616,10 +642,15 @@ defaultReachInstance = ReachInstance {
   noLongerThan      = Nothing,
   showGoalNet       = True,
   showPlaceNames    = False,
-  maxDisplayedSolutions = 0,
-  shortestSolutions = Left ([] :| []), -- TO DO: add a solution
+  maxDisplayedSolutions = 1,
+  shortestSolutions = Left ([
+    transitionFromNumber 3, transitionFromNumber 3, transitionFromNumber 2, transitionFromNumber 1, transitionFromNumber 4,
+    transitionFromNumber 3, transitionFromNumber 3, transitionFromNumber 2, transitionFromNumber 1, transitionFromNumber 4,
+    transitionFromNumber 3, transitionFromNumber 2
+    ] :| []),
   withLengthHint    = Just 12,
   withMinLengthHint = False,
+  addTexts          = [],
   rejectSpaceballsLength = Nothing
 }
 
@@ -630,7 +661,7 @@ findNetGoalWithSolutions
   -> NetGoalConfig
   -> RandT g m (Maybe (NetGoal Place Transition, Either (NonEmpty [Transition]) (NonEmpty [Transition])))
 findNetGoalWithSolutions filterConfig maxPrintedSolutions NetGoalConfig {..} =
-  let ps = [Place 1 .. Place numPlaces]
+  let ps = placesFromOneTo numPlaces
       try :: RandT g m [[(Int, MaybeT (RandT g m) (NetGoal Place Transition, Either (NonEmpty [Transition]) (NonEmpty [Transition])))]]
       try = do
         let generateNet =
@@ -672,11 +703,11 @@ findNetGoalWithSolutions filterConfig maxPrintedSolutions NetGoalConfig {..} =
             choosePerDistance = M.elems . foldr (M.unionWith (<|>) . M.map (shuffleM >=> msum) . M.fromDistinctAscList . groupSort) M.empty
         runMaybeT (msum (map (msum . choosePerDistance) groupedByLevel))
   where
-    ts = [Transition 1 .. Transition numTransitions]
+    ts = transitionsFromOneTo numTransitions
 
 -- | Validate drawability and solution filter criteria, then prepare solutions for output
 validateDrawabilityAndSolutionFiltering
-  :: (Enum t, MonadCatch m, MonadDiagrams m, MonadGraphviz m, Ord p, Ord t, RandomGen g, Show p, Show t)
+  :: (MonadCatch m, MonadDiagrams m, MonadGraphviz m, Ord p, Ord t, RandomGen g, Sequential t, Show p, Show t)
   => Net p t
        -- ^ Petri net to validate for drawability and from which the solutions were derived.
   -> [GraphvizCommand]
@@ -775,5 +806,6 @@ generateReach ReachConfig {..} seed = do
     withLengthHint    =
       if showLengthHint then Just $ maxTransitionLength netGoalConfig else Nothing,
     withMinLengthHint = showMinLengthHint,
+    addTexts          = extraTexts,
     rejectSpaceballsLength = spaceballsPrefixThreshold filterConfig
     }

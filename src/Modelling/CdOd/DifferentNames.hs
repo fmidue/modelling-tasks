@@ -85,6 +85,7 @@ import Modelling.CdOd.Generate          (generateCds, instanceToCd)
 import Modelling.CdOd.Output            (cacheCd, cacheOd)
 import Modelling.CdOd.Types (
   Cd,
+  CdConstraints (..),
   CdDrawSettings (..),
   ClassConfig (..),
   ClassDiagram (..),
@@ -98,7 +99,9 @@ import Modelling.CdOd.Types (
   OmittedDefaultMultiplicities,
   Relationship (..),
   anonymiseObjects,
+  allowNothing,
   associationNames,
+  checkCdConstraints,
   checkCdDrawSettings,
   checkClassConfigAndObjectProperties,
   checkClassConfigWithProperties,
@@ -106,6 +109,7 @@ import Modelling.CdOd.Types (
   checkObjectProperties,
   checkOmittedDefaultMultiplicities,
   classNames,
+  defaultCdConstraints,
   defaultCdDrawSettings,
   defaultOmittedDefaultMultiplicities,
   defaultProperties,
@@ -133,7 +137,7 @@ import Control.Monad.Extra              (when, whenJust)
 import Control.Monad.Trans.Class (lift)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   OutputCapable,
@@ -184,6 +188,7 @@ import Data.List (
   )
 import Data.Maybe (
   catMaybes,
+  isJust,
   isNothing,
   listToMaybe,
   mapMaybe,
@@ -213,8 +218,9 @@ data ShufflingOption a =
 data SolutionDisplay
   = ShowNothing
   | ShowMapping
-  | ShowMappingAndReprintCD
-  | ShowMappingAndReprintOD
+  | ShowMappingAndRelabelledCd
+  | ShowMappingAndRelabelledOd
+  | ShowMappingAndCdAndRelabelledOd
   deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
 data DifferentNamesInstance = DifferentNamesInstance {
@@ -225,11 +231,21 @@ data DifferentNamesInstance = DifferentNamesInstance {
     mapping  :: NameMapping,
     linkShuffling :: ShufflingOption String,
     taskText :: !DifferentNamesTaskText,
-    addText :: ExtraText
+    addTexts :: [ExtraText]
   } deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
-checkDifferentNamesInstance :: DifferentNamesInstance -> Maybe String
-checkDifferentNamesInstance DifferentNamesInstance {..}
+checkDifferentNamesInstance
+  :: OutputCapable m
+  => DifferentNamesInstance
+  -> LangM m
+checkDifferentNamesInstance inst = do
+  whenJust (checkDifferentNamesInstance' inst) $ \msg ->
+    refuse $ paragraph $ text msg
+  differentNamesSyntax True inst (differentNamesSolution inst)
+  pure ()
+
+checkDifferentNamesInstance' :: DifferentNamesInstance -> Maybe String
+checkDifferentNamesInstance' DifferentNamesInstance {..}
   | not $ printNames cdDrawSettings
   = Just [iii|printNames has to be set to True for this task type.|]
   | not $ printNavigations cdDrawSettings
@@ -273,6 +289,7 @@ checkDifferentNamesInstance DifferentNamesInstance {..}
 
 data DifferentNamesConfig
   = DifferentNamesConfig {
+    cdConstraints    :: !CdConstraints,
     classConfig      :: ClassConfig,
     withNonTrivialInheritance :: Maybe Bool,
     maxInstances     :: Maybe Integer,
@@ -284,7 +301,7 @@ data DifferentNamesConfig
     -- | Obvious means here that each individual relationship to link mapping
     -- can be made without considering other relationships.
     withObviousMapping :: !(Maybe Bool),
-    extraText :: ExtraText
+    extraTexts :: [ExtraText]
   } deriving (Generic, Read, Reader, Show, ToDoc)
 
 checkDifferentNamesConfig :: DifferentNamesConfig -> Maybe String
@@ -311,7 +328,15 @@ checkDifferentNamesConfig DifferentNamesConfig {..}
       if the maximum number of relationships is not fixed.
       Otherwise task instances would vary too much in complexity.
       |]
+  | isJust (anyCompositionCyclesInvolveInheritances cdConstraints)
+  = Just [iii|
+      Setting anyCompositionCyclesInvolveInheritances to True or False
+      makes no sense for this task type,
+      as only valid class diagrams (i.e. without composition cycles)
+      are generated.
+      |]
   | otherwise = checkClassConfigWithProperties classConfig defaultProperties
+    <|> checkCdConstraints classConfig allowNothing cdConstraints
     <|> checkObjectProperties objectProperties
     <|> checkClassConfigAndObjectProperties classConfig objectProperties
     <|> checkOmittedDefaultMultiplicities omittedDefaultMultiplicities
@@ -321,6 +346,7 @@ checkDifferentNamesConfig DifferentNamesConfig {..}
 
 defaultDifferentNamesConfig :: DifferentNamesConfig
 defaultDifferentNamesConfig = DifferentNamesConfig {
+    cdConstraints = defaultCdConstraints,
     classConfig  = ClassConfig {
         classLimits        = (4, 4),
         aggregationLimits  = (1, Just 1),
@@ -345,9 +371,9 @@ defaultDifferentNamesConfig = DifferentNamesConfig {
     printSolution    = ShowMapping,
     withNonTrivialInheritance = Just True,
     withObviousMapping = Nothing,
-    maxInstances     = Just 200,
+    maxInstances     = Just 400,
     timeout          = Nothing,
-    extraText        = NoExtraText
+    extraTexts       = []
   }
 
 newtype ShowName = ShowName { showName' :: Name }
@@ -375,28 +401,12 @@ differentNamesTask
   -> FilePath
   -> DifferentNamesInstance
   -> LangM m
-differentNamesTask showInputHelp path task = do
-  toTaskText showInputHelp path task
-  hoveringInformation True
-  pure ()
-
-toTaskText
-  :: (
-    MonadCache m,
-    MonadDiagrams m,
-    MonadGraphviz m,
-    MonadThrow m,
-    OutputCapable m
-    )
-  => Bool
-  -> FilePath
-  -> DifferentNamesInstance
-  -> LangM m
-toTaskText showInputHelp path task@DifferentNamesInstance {..} = do
+differentNamesTask showInputHelp path task@DifferentNamesInstance{..} = do
   specialToOutputCapable (toTaskSpecificText path task) taskText
   when showInputHelp $
     toOutputCapable [inputHelpText hasGivenCd]
-  extra addText
+  hoveringInformation True
+  extra addTexts
   pure ()
   where
     hasGivenCd = Special GivenCd `elem` taskText
@@ -446,8 +456,8 @@ toTaskSpecificText path inst@DifferentNamesInstance {..} = \case
     paragraph $ image $=<< cacheCd cdDrawSettings mempty mLabelLength cd path
   GivenOd -> paragraph $ image $=<<
     cacheOd oDiagram mLabelLength Forward True path
-  RelationshipNamesFromCd -> paragraph $
-    itemizeM $ map code $ sort $ associationNames cDiagram
+  RelationshipNamesFromCd ->
+    itemizeM $ map text $ sort $ associationNames cDiagram
   MappingAdvice -> mappingAdvice hasGivenCd
   DirectionsAdvice b -> directionsAdvice b
   SimplifiedInformation b -> simplifiedInformation b
@@ -543,11 +553,15 @@ stripName = Name . stripNumericPeriod . unName
 
 differentNamesSyntax
   :: OutputCapable m
-  => DifferentNamesInstance
+  => Bool
+  -- ^ Whether to do a full check. If False, only checks for duplicate use
+  -- of class or object identifiers.
+  -> DifferentNamesInstance
   -> [(Name, Name)]
   -> LangM m
-differentNamesSyntax DifferentNamesInstance {..} cs = addPretext $ do
-  yesNo (null invalidMappings) $ translate $ do
+differentNamesSyntax fullCheck DifferentNamesInstance {..} cs = addPretext $ do
+  when fullCheck $ do
+   yesNo (null invalidMappings) $ translate $ do
     english [iii|
       All provided pairs are matching an existing relationship
       and an existing link?
@@ -556,13 +570,14 @@ differentNamesSyntax DifferentNamesInstance {..} cs = addPretext $ do
       Alle angegebenen Paare ordnen einen vorhandenen Link
       einer vorhandenen Beziehung zu?
       |]
-  whenJust (listToMaybe invalidMappings) $ \x ->
+   whenJust (listToMaybe invalidMappings) $ \x ->
     refuse $ paragraph $ translate $ do
       let y = bimap ShowName ShowName x
       english [i|The mapping '#{y}' uses a non-existing identifier.|]
       german [iii|
         Die Zuordnung '#{y}' benutzt einen nicht vorhandenen Bezeichner.
         |]
+   pure ()
   yesNo (null allMappingValues) $ translate $ do
     english "All provided pairs are non-overlapping?"
     german "Alle angegebenen Paare sind nicht überlappend?"
@@ -627,12 +642,12 @@ differentNamesEvaluation path task cs = do
           $ differentNamesSolution task
         else Nothing
 
-  reRefuse (multipleChoice what solution solutionMap choices) $ do
+  reRefuse (multipleChoice (Just what) solution solutionMap choices) $ do
     let mLabelLength = Just $ maxLabelLength task
     case showSolution task of
       ShowNothing -> pure ()
       ShowMapping -> pure ()
-      ShowMappingAndReprintCD -> do
+      ShowMappingAndRelabelledCd -> do
         paragraph $ translate $ do
           english "Consider the correctly labelled class diagram:"
           german "Betrachten Sie das korrekt beschriftete Klassendiagramm:"
@@ -641,7 +656,7 @@ differentNamesEvaluation path task cs = do
           cacheCd (cdDrawSettings task) mempty mLabelLength (fromClassDiagram relabelledCd) path)
 
         pure ()
-      ShowMappingAndReprintOD -> do
+      ShowMappingAndRelabelledOd -> do
         paragraph $ translate $ do
           english "Consider the correctly labelled object diagram:"
           german "Betrachten Sie das korrekt beschriftete Objektdiagramm:"
@@ -650,7 +665,22 @@ differentNamesEvaluation path task cs = do
           cacheOd relabelledOd mLabelLength Forward True path)
 
         pure ()
+      ShowMappingAndCdAndRelabelledOd -> do
+        paragraph $ translate $ do
+          english "Here is the reference class diagram:"
+          german "Hier ist das Referenz-Klassendiagramm:"
 
+        image $=<<
+          cacheCd (cdDrawSettings task) mempty mLabelLength (fromClassDiagram $ cDiagram task) path
+
+        paragraph $ translate $ do
+          english "Consider the correctly labelled object diagram:"
+          german "Betrachten Sie das korrekt beschriftete Objektdiagramm:"
+
+        image $=<< (relabelOd task >>= \relabelledOd ->
+          cacheOd relabelledOd mLabelLength Forward True path)
+
+        pure ()
     pure ()
 
 relabelCd :: MonadThrow m => DifferentNamesInstance -> m Cd
@@ -684,6 +714,7 @@ differentNames config segment seed = do
     is <- generateCds
       (withNonTrivialInheritance config)
       (classConfig config)
+      (cdConstraints config)
       defaultProperties
       (maxInstances config)
       (timeout config)
@@ -707,43 +738,43 @@ using 'defaultDifferentNamesConfig'.
 defaultDifferentNamesInstance :: DifferentNamesInstance
 defaultDifferentNamesInstance = DifferentNamesInstance {
   cDiagram = ClassDiagram {
-    classNames = ["C", "B", "D", "A"],
+    classNames = ["D", "C", "B", "A"],
     relationships = [
-      Composition {
-        compositionName = "x",
-        compositionPart = LimitedLinking {
-          linking = "D",
-          limits = (2, Nothing)
+      Aggregation {
+        aggregationName = "y",
+        aggregationPart = LimitedLinking {
+          linking = "A",
+          limits = (1, Nothing)
           },
-        compositionWhole = LimitedLinking {
-          linking = "B",
+        aggregationWhole = LimitedLinking {
+          linking = "D",
+          limits = (0, Just 2)
+          }
+        },
+      Association {
+        associationName = "z",
+        associationFrom = LimitedLinking {
+          linking = "A",
+          limits = (1, Nothing)
+          },
+        associationTo = LimitedLinking {
+          linking = "C",
           limits = (0, Just 1)
           }
         },
       Inheritance {
-        subClass = "A",
-        superClass = "C"
+        subClass = "C",
+        superClass = "B"
         },
-      Association {
-        associationName = "y",
-        associationFrom = LimitedLinking {
-          linking = "C",
+      Composition {
+        compositionName = "x",
+        compositionPart = LimitedLinking {
+          linking = "D",
           limits = (0, Nothing)
           },
-        associationTo = LimitedLinking {
-          linking = "D",
-          limits = (0, Just 1)
-          }
-        },
-      Aggregation {
-        aggregationName = "z",
-        aggregationPart = LimitedLinking {
+        compositionWhole = LimitedLinking {
           linking = "B",
-          limits = (0, Just 2)
-          },
-        aggregationWhole = LimitedLinking {
-          linking = "A",
-          limits = (0, Just 2)
+          limits = (0, Just 1)
           }
         }
       ]
@@ -751,26 +782,27 @@ defaultDifferentNamesInstance = DifferentNamesInstance {
   cdDrawSettings = defaultCdDrawSettings,
   oDiagram = ObjectDiagram {
     objects = [
-      Object {isAnonymous = True, objectName = "c",  objectClass = "C"},
-      Object {isAnonymous = True, objectName = "c1", objectClass = "C"},
-      Object {isAnonymous = True, objectName = "d",  objectClass = "D"},
-      Object {isAnonymous = True, objectName = "b",  objectClass = "B"},
+      Object {isAnonymous = True, objectName = "a1", objectClass = "A"},
       Object {isAnonymous = True, objectName = "d1", objectClass = "D"},
+      Object {isAnonymous = True, objectName = "c",  objectClass = "C"},
+      Object {isAnonymous = True, objectName = "d",  objectClass = "D"},
       Object {isAnonymous = True, objectName = "a",  objectClass = "A"}
       ],
     links = [
-      Link {linkLabel = "2.", linkFrom = "d1", linkTo = "b"},
-      Link {linkLabel = "1.", linkFrom = "b",  linkTo = "a"},
-      Link {linkLabel = "2.", linkFrom = "d",  linkTo = "b"},
-      Link {linkLabel = "3.", linkFrom = "c",  linkTo = "d1"},
-      Link {linkLabel = "3.", linkFrom = "c1", linkTo = "d1"}
+      Link {linkLabel = "2.", linkFrom = "d",  linkTo = "c"},
+      Link {linkLabel = "2.", linkFrom = "d1", linkTo = "c"},
+      Link {linkLabel = "1.", linkFrom = "a1", linkTo = "c"},
+      Link {linkLabel = "3.", linkFrom = "a1", linkTo = "d"},
+      Link {linkLabel = "3.", linkFrom = "a",  linkTo = "d1"},
+      Link {linkLabel = "3.", linkFrom = "a",  linkTo = "d"},
+      Link {linkLabel = "3.", linkFrom = "a1", linkTo = "d1"}
       ]
     },
   showSolution = ShowMapping,
   mapping = toNameMapping $ BM.fromList [("x", "2."), ("y", "3."), ("z", "1.")],
   linkShuffling = ConsecutiveNumbers,
   taskText = defaultDifferentNamesTaskText,
-  addText = NoExtraText
+  addTexts = []
   }
 
 getDifferentNamesTask
@@ -835,7 +867,7 @@ getDifferentNamesTask tryNext DifferentNamesConfig {..} cd = do
               mapping   = toNameMapping bm',
               linkShuffling = ConsecutiveNumbers,
               taskText = defaultDifferentNamesTaskText,
-              addText = extraText
+              addTexts = extraTexts
               }
         else tryNext
   where
@@ -907,7 +939,7 @@ instance RandomiseLayout DifferentNamesInstance where
       mapping = mapping,
       linkShuffling = linkShuffling,
       taskText = taskText,
-      addText = addText
+      addTexts = addTexts
       }
 
 renameInstance
@@ -942,5 +974,5 @@ renameInstance inst@DifferentNamesInstance {..} names' nonInheritances' linkNs' 
     mapping   = toNameMapping bm',
     linkShuffling = shuffling,
     taskText = taskText,
-    addText = addText
+    addTexts = addTexts
     }

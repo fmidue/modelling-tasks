@@ -116,7 +116,7 @@ import Control.Monad                    ((>=>), unless, void, when)
 import Control.Monad.Catch              (MonadCatch, MonadThrow (throwM))
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   Language (English, German),
@@ -175,7 +175,7 @@ data SelectValidCdConfig
     printSolution    :: Bool,
     shuffleEachCd    :: Bool,
     timeout          :: Maybe Int,
-    extraText        :: ExtraText
+    extraTexts       :: [ExtraText]
   } deriving (Generic, Read, Reader, Show, ToDoc)
 
 defaultSelectValidCdConfig :: SelectValidCdConfig
@@ -210,7 +210,7 @@ defaultSelectValidCdConfig
     printSolution    = True,
     shuffleEachCd    = False,
     timeout          = Nothing,
-    extraText        = NoExtraText
+    extraTexts       = []
   }
 
 checkSelectValidCdConfig :: SelectValidCdConfig -> Maybe String
@@ -228,7 +228,7 @@ checkSelectValidCdConfig SelectValidCdConfig {..}
       |]
   | otherwise
   = checkClassConfigAndChanges classConfig allowedProperties
-  <|> checkCdConstraints allowedProperties cdConstraints
+  <|> checkCdConstraints classConfig allowedProperties cdConstraints
   <|> checkCdMutations allowedCdMutations
   <|> checkCdDrawSettings drawSettings
   <|> checkObjectProperties objectProperties
@@ -249,7 +249,7 @@ data SelectValidCdInstance
     showExtendedFeedback :: Bool,
     showSolution    :: !Bool,
     taskText        :: !SelectValidCdTaskText,
-    addText         :: ExtraText
+    addTexts        :: [ExtraText]
   } deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
 checkSelectValidCdInstance :: SelectValidCdInstance -> Maybe String
@@ -284,22 +284,12 @@ selectValidCdTask
   -> SelectValidCdInstance
   -> LangM m
 selectValidCdTask showInputHelp path task = do
-  toTaskText showInputHelp path task
-  simplifiedInformation True
-  hoveringInformation True
-  pure ()
-
-toTaskText
-  :: (MonadCache m, MonadDiagrams m, MonadGraphviz m, OutputCapable m)
-  => Bool
-  -> FilePath
-  -> SelectValidCdInstance
-  -> LangM m
-toTaskText showInputHelp path task = do
   specialToOutputCapable (toTaskSpecificText path task) (taskText task)
   when showInputHelp $
     toOutputCapable inputHelpText
-  extra $ addText task
+  simplifiedInformation True
+  hoveringInformation True
+  extra $ addTexts task
   pure ()
 
 toTaskSpecificText
@@ -370,7 +360,7 @@ selectValidCdEvaluation path inst@SelectValidCdInstance{..} xs = addPretext $ do
         | showSolution
         = Just . (DefiniteArticle,) $ show $ selectValidCdSolution inst
         | otherwise = Nothing
-  reRefuse (multipleChoice cds correctAnswer solution xs)
+  reRefuse (multipleChoice (Just cds) correctAnswer solution xs)
     $ when showExtendedFeedback
     $ void $ M.traverseWithKey
       (selectValidCdFeedback path cdDrawSettings xs)
@@ -499,7 +489,7 @@ selectValidCd SelectValidCdConfig {..} segment seed = flip evalRandT g $ do
     showExtendedFeedback = printExtendedFeedback,
     showSolution    = printSolution,
     taskText        = defaultSelectValidCdTaskText,
-    addText          = extraText
+    addTexts         = extraTexts
     }
   where
     g = mkStdGen $ (segment +) $ 4 * seed
@@ -530,7 +520,7 @@ instance RandomiseLayout SelectValidCdInstance where
       showExtendedFeedback    = showExtendedFeedback,
       showSolution            = showSolution,
       taskText                = taskText,
-      addText                 = addText
+      addTexts                = addTexts
       }
 
 shuffleEach
@@ -545,7 +535,7 @@ shuffleEach inst@SelectValidCdInstance {..} = do
     showExtendedFeedback    = showExtendedFeedback,
     showSolution            = showSolution,
     taskText                = taskText,
-    addText                 = addText
+    addTexts                = addTexts
     }
 
 shuffleCdChange
@@ -581,7 +571,7 @@ shuffleInstance SelectValidCdInstance {..} =
   <*> pure showExtendedFeedback
   <*> pure showSolution
   <*> pure taskText
-  <*> pure addText
+  <*> pure addTexts
   where
     replaceId x (_, cd) = (x, cd)
 
@@ -619,7 +609,7 @@ renameInstance inst@SelectValidCdInstance {..} names' nonInheritances' = do
     showExtendedFeedback = showExtendedFeedback,
     showSolution    = showSolution,
     taskText        = taskText,
-    addText         = addText
+    addTexts        = addTexts
     }
 
 defaultSelectValidCdInstance :: SelectValidCdInstance
@@ -635,42 +625,39 @@ defaultSelectValidCdInstance = SelectValidCdInstance {
     },
   classDiagrams = M.fromList [
     (1, InValidOption {
-      hint = Right ObjectDiagram {
-        objects = [
-          Object {isAnonymous = False, objectName = "a", objectClass = "A"},
-          Object {isAnonymous = False, objectName = "c", objectClass = "C"},
-          Object {isAnonymous = False, objectName = "d", objectClass = "D"},
-          Object {isAnonymous = False, objectName = "b", objectClass = "B"}
-          ],
-        links = []
-        },
-      option = AnyClassDiagram {
-        anyClassNames = ["B", "C", "D", "A"],
-        anyRelationships = [
-          Right Inheritance {subClass = "D", superClass = "A"},
-          Right Inheritance {subClass = "A", superClass = "C"},
-          Right Inheritance {subClass = "B", superClass = "D"}
-          ]
-        }
-      }),
-    (2, InValidOption {
       hint = Left Annotation {
         annotated = Change {
           add = Nothing,
-          remove = Just (Right Inheritance {
-            subClass = "A",
-            superClass = "D"
-            })
+          remove = Just (Right Inheritance {subClass = "C", superClass = "D"})
           },
         annotation = DefiniteArticle
         },
       option = AnyClassDiagram {
-        anyClassNames = ["A", "B", "D", "C"],
+        anyClassNames = ["C", "D", "B", "A"],
+        anyRelationships = [
+          Right Inheritance {subClass = "D", superClass = "C"},
+          Right Inheritance {subClass = "A", superClass = "D"},
+          Right Inheritance {subClass = "B", superClass = "A"},
+          Right Inheritance {subClass = "C", superClass = "D"}
+          ]
+        }
+      }),
+    (2, InValidOption {
+      hint = Right ObjectDiagram {
+        objects = [
+          Object {isAnonymous = False, objectName = "b", objectClass = "B"},
+          Object {isAnonymous = False, objectName = "a", objectClass = "A"},
+          Object {isAnonymous = False, objectName = "c", objectClass = "C"},
+          Object {isAnonymous = False, objectName = "d", objectClass = "D"}
+          ],
+        links = []
+        },
+      option = AnyClassDiagram {
+        anyClassNames = ["D", "C", "B", "A"],
         anyRelationships = [
           Right Inheritance {subClass = "A", superClass = "D"},
-          Right Inheritance {subClass = "C", superClass = "A"},
-          Right Inheritance {subClass = "D", superClass = "A"},
-          Right Inheritance {subClass = "B", superClass = "D"}
+          Right Inheritance {subClass = "B", superClass = "A"},
+          Right Inheritance {subClass = "D", superClass = "C"}
           ]
         }
       }),
@@ -678,20 +665,17 @@ defaultSelectValidCdInstance = SelectValidCdInstance {
       hint = Left Annotation {
         annotated = Change {
           add = Nothing,
-          remove = Just (Right Inheritance {
-            subClass = "B",
-            superClass = "D"
-            })
+          remove = Just (Right Inheritance {subClass = "A", superClass = "D"})
           },
         annotation = DefiniteArticle
         },
       option = AnyClassDiagram {
-        anyClassNames = ["A", "C", "D", "B"],
+        anyClassNames = ["C", "A", "D", "B"],
         anyRelationships = [
-          Right Inheritance {subClass = "C", superClass = "A"},
-          Right Inheritance {subClass = "B", superClass = "D"},
-          Right Inheritance {subClass = "D", superClass = "A"},
-          Right Inheritance {subClass = "A", superClass = "B"}
+          Right Inheritance {subClass = "D", superClass = "B"},
+          Right Inheritance {subClass = "A", superClass = "D"},
+          Right Inheritance {subClass = "C", superClass = "D"},
+          Right Inheritance {subClass = "B", superClass = "A"}
           ]
         }
       }),
@@ -699,20 +683,17 @@ defaultSelectValidCdInstance = SelectValidCdInstance {
       hint = Left Annotation {
         annotated = Change {
           add = Nothing,
-          remove = Just (Right Inheritance {
-            subClass = "A",
-            superClass = "C"
-            })
+          remove = Just (Right Inheritance {subClass = "A", superClass = "D"})
           },
         annotation = DefiniteArticle
         },
       option = AnyClassDiagram {
-        anyClassNames = ["B", "A", "C", "D"],
+        anyClassNames = ["D", "B", "C", "A"],
         anyRelationships = [
           Right Inheritance {subClass = "D", superClass = "A"},
-          Right Inheritance {subClass = "B", superClass = "D"},
-          Right Inheritance {subClass = "A", superClass = "C"},
-          Right Inheritance {subClass = "C", superClass = "A"}
+          Right Inheritance {subClass = "B", superClass = "A"},
+          Right Inheritance {subClass = "C", superClass = "D"},
+          Right Inheritance {subClass = "A", superClass = "D"}
           ]
         }
       })
@@ -720,5 +701,5 @@ defaultSelectValidCdInstance = SelectValidCdInstance {
   showExtendedFeedback = True,
   showSolution = True,
   taskText = defaultSelectValidCdTaskText,
-  addText = NoExtraText
+  addTexts = []
   }

@@ -20,7 +20,6 @@ import Modelling.CdOd.Types (
   RelationshipMutation (..),
   )
 
-import Control.OutputCapable.Blocks     (ExtraText (..))
 import Data.Ratio                       ((%))
 
 {-|
@@ -35,7 +34,8 @@ task2023_05 = SelectValidCdConfig {
     RemoveRelationship,
     MutateRelationship ChangeKind,
     MutateRelationship ChangeLimit,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = True,
@@ -52,7 +52,10 @@ task2023_05 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Just True
+    anyCompositionCyclesInvolveInheritances = Just True,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -83,7 +86,7 @@ task2023_05 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = True,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -98,7 +101,8 @@ task2023_06 = SelectValidCdConfig {
     RemoveRelationship,
     MutateRelationship ChangeKind,
     MutateRelationship ChangeLimit,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = False,
@@ -115,7 +119,10 @@ task2023_06 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -146,7 +153,7 @@ task2023_06 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = True,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -159,7 +166,8 @@ task2024_06 = SelectValidCdConfig {
   allowedCdMutations = [
     AddRelationship,
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = True,
@@ -176,7 +184,10 @@ task2024_06 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Just True
+    anyCompositionCyclesInvolveInheritances = Just True,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -207,7 +218,7 @@ task2024_06 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = True,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -221,7 +232,8 @@ task2024_07 = SelectValidCdConfig {
     AddRelationship,
     RemoveRelationship,
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = False,
@@ -238,7 +250,10 @@ task2024_07 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -269,7 +284,7 @@ task2024_07 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = True,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -298,7 +313,10 @@ task2024_08 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -329,7 +347,7 @@ task2024_08 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = True,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -342,7 +360,8 @@ task2024_51 = SelectValidCdConfig {
   allowedCdMutations = [
     AddRelationship,
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = True,
@@ -359,7 +378,10 @@ task2024_51 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Just True
+    anyCompositionCyclesInvolveInheritances = Just True,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -390,7 +412,7 @@ task2024_51 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = False,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -419,7 +441,10 @@ task2024_52 = SelectValidCdConfig {
   articleToUse = UseDefiniteArticleWherePossible,
   basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -450,26 +475,47 @@ task2024_52 = SelectValidCdConfig {
   printSolution = True,
   shuffleEachCd = False,
   timeout = Nothing,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
 points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:45:26h
+total run time on the cluster (not including queuing time): 3:36:29h
+average CPU usage: 232.17%
+average memory usage: 2072.76 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
 -}
-task2025_04 :: SelectValidCdConfig
-task2025_04 = task2024_06
+task2025_repeat_07 :: SelectValidCdConfig
+task2025_repeat_07 = task2024_07
 
 {-|
 points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:18:25h
+total run time on the cluster (not including queuing time): 5:35:31h
+average CPU usage: 165.28%
+average memory usage: 1995.84 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
 -}
-task2025_05 :: SelectValidCdConfig
-task2025_05 = task2024_07
+task2025_repeat_08 :: SelectValidCdConfig
+task2025_repeat_08 = task2024_08
 
 {-|
 points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:55:14h
+total run time on the cluster (not including queuing time): 8:11:36h
+average CPU usage: 161.79%
+average memory usage: 1861.84 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
 -}
-task2025_06 :: SelectValidCdConfig
-task2025_06 = task2024_08
+task2025_repeat_10 :: SelectValidCdConfig
+task2025_repeat_10 = task2024_06
 
 {-|
 points: 0.1
@@ -479,6 +525,20 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 03:36:52h
 average CPU usage: 234.29%
 average memory usage: 2127.95 MB
+used as: SelectValidCdUnAvailable-Quiz
 -}
 task2025_53 :: SelectValidCdConfig
-task2025_53 = task2025_05
+task2025_53 = task2024_07
+
+{-|
+points: 0.1
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:46:11h
+total run time on the cluster (not including queuing time): 3:39:12h
+average CPU usage: 234.93%
+average memory usage: 2088.63 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2025_repeat_11 :: SelectValidCdConfig
+task2025_repeat_11 = task2025_repeat_07

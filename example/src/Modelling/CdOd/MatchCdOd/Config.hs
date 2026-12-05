@@ -7,6 +7,7 @@ import Modelling.CdOd.MatchCdOd (
   OdDistributionConfig (..),
   )
 import Modelling.CdOd.Types (
+  CdConstraints (..),
   CdMutation (..),
   ClassConfig (..),
   ObjectConfig (..),
@@ -15,7 +16,6 @@ import Modelling.CdOd.Types (
   RelationshipMutation (..),
   )
 
-import Control.OutputCapable.Blocks     (ExtraText (..))
 import Data.Ratio                       ((%))
 
 {-|
@@ -30,8 +30,15 @@ task2023_14 = MatchCdOdConfig {
     RemoveRelationship,
     MutateRelationship ChangeKind,
     MutateRelationship ChangeLimit,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (2, Just 2),
@@ -67,7 +74,7 @@ task2023_14 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -82,8 +89,15 @@ task2023_15 = MatchCdOdConfig {
     RemoveRelationship,
     MutateRelationship ChangeKind,
     MutateRelationship ChangeLimit,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (1, Just 1),
@@ -119,7 +133,7 @@ task2023_15 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -132,6 +146,12 @@ task2024_17 = MatchCdOdConfig {
   allowedCdMutations = [
     MutateRelationship ChangeLimit
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (2, Just 2),
@@ -167,7 +187,7 @@ task2024_17 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -178,8 +198,15 @@ CPU usage: 130%
 task2024_18 :: MatchCdOdConfig
 task2024_18 = MatchCdOdConfig {
   allowedCdMutations = [
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (1, Just 1),
@@ -215,7 +242,7 @@ task2024_18 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -228,6 +255,12 @@ task2024_19 = MatchCdOdConfig {
   allowedCdMutations = [
     MutateRelationship ChangeKind
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (1, Just 2),
@@ -263,7 +296,7 @@ task2024_19 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -276,6 +309,12 @@ task2024_20 = MatchCdOdConfig {
   allowedCdMutations = [
     AddRelationship
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (1, Just 1),
@@ -311,7 +350,7 @@ task2024_20 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -324,6 +363,12 @@ task2024_57 = MatchCdOdConfig {
   allowedCdMutations = [
     MutateRelationship ChangeLimit
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (2, Just 2),
@@ -359,7 +404,7 @@ task2024_57 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just False,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -370,8 +415,15 @@ CPU usage: 141%
 task2024_58 :: MatchCdOdConfig
 task2024_58 = MatchCdOdConfig {
   allowedCdMutations = [
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (1, Just 1),
@@ -407,7 +459,7 @@ task2024_58 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -420,6 +472,12 @@ task2024_59 = MatchCdOdConfig {
   allowedCdMutations = [
     MutateRelationship ChangeKind
     ],
+  cdConstraints = CdConstraints {
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
+    },
   classConfig = ClassConfig {
     classLimits = (5, 5),
     aggregationLimits = (1, Just 2),
@@ -455,7 +513,7 @@ task2024_59 = MatchCdOdConfig {
   printSolution = True,
   timeout = Nothing,
   withNonTrivialInheritance = Just False,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -466,9 +524,23 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 1:10:30h
 average CPU usage: 175.75%
 average memory usage: 3777 MB
+used as: MatchCdOdCheckboxesUnAvailable-Quiz (at the time)
 -}
 task2025_17 :: MatchCdOdConfig
 task2025_17 = task2024_17
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 13:48min
+total run time on the cluster (not including queuing time): 37:55min
+average CPU usage: 151%
+average memory usage: 3747.55 MB
+used as: MatchCdOdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2025_repeat_23 :: MatchCdOdConfig
+task2025_repeat_23 = task2025_17
 
 {-|
 points: 0.15
@@ -478,9 +550,23 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 18:21min
 average CPU usage: 107.96%
 average memory usage: 3792 MB
+used as: MatchCdOdCheckboxesUnAvailable-Quiz (at the time)
 -}
 task2025_18 :: MatchCdOdConfig
 task2025_18 = task2024_18
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 8:07min
+total run time on the cluster (not including queuing time): 9:14min
+average CPU usage: 105%
+average memory usage: 3750.84 MB
+used as: MatchCdOdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2025_repeat_24 :: MatchCdOdConfig
+task2025_repeat_24 = task2025_18
 
 {-|
 points: 0.15
@@ -490,9 +576,23 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 33:51min
 average CPU usage: 106.16%
 average memory usage: 5232.74 MB
+used as: MatchCdOdCheckboxesUnAvailable-Quiz (at the time)
 -}
 task2025_19 :: MatchCdOdConfig
 task2025_19 = task2024_19
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 13:08min
+total run time on the cluster (not including queuing time): 39:50min
+average CPU usage: 104%
+average memory usage: 5583.71 MB
+used as: MatchCdOdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2025_repeat_25 :: MatchCdOdConfig
+task2025_repeat_25 = task2025_19
 
 {-|
 points: 0.15
@@ -502,9 +602,29 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 19:07min
 average CPU usage: 105.74%
 average memory usage: 3530.61 MB
+used as: MatchCdOdCheckboxesUnAvailable-Quiz (at the time)
 -}
 task2025_20 :: MatchCdOdConfig
 task2025_20 = task2024_20
+
+{-|
+points: 0.15
+variant 1: two class diagrams and 5 object diagrams with concept injection
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 7:32min
+total run time on the cluster (not including queuing time): 12:04min
+average CPU usage: 104%
+average memory usage: 3540.15 MB
+the number of finally assigned instances: 64
+average concept generation time per successful instance (no concurrency): 1486s (median is 522s)
+used LLM model for generation: Qwen3.5-397b-a17b
+approximate input tokens (per successful instance): 41632
+approximate output tokens (per successful instance): 47755
+used as: MatchCdOdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2025_repeat_26 :: MatchCdOdConfig
+task2025_repeat_26 = task2025_20
 
 {-|
 points: 0.1
@@ -514,6 +634,40 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 9:00min
 average CPU usage: 105.19%
 average memory usage: 3747.66 MB
+used as: MatchCdOdCheckboxesUnAvailable-Quiz (at the time)
 -}
 task2025_56 :: MatchCdOdConfig
 task2025_56 = task2025_18
+
+{-|
+points: 0.1
+variant 2: one scenario description and 5 object diagrams with concept injection
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 8:05min
+total run time on the cluster (not including queuing time): 8:59min
+average CPU usage: 104.90%
+average memory usage: 3750.45 MB
+the number of finally assigned instances: 25
+average concept generation time per successful instance (no concurrency): 454s
+used LLM model for generation: Qwen3.5-397b-a17b
+approximate input tokens (per successful instance): 35900
+approximate output tokens (per successful instance): 26512
+used LLM model for story generation: glm-4.7
+used as: MatchCdOdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2025_repeat_27 :: MatchCdOdConfig
+task2025_repeat_27 = task2025_repeat_24{
+  allowedCdMutations = [
+    MutateRelationship FlipNonInheritance
+    ],
+  odDistribution = (odDistribution task2025_repeat_24) {
+    objectDiagramCount = 5,
+    maxPerJustEachCd = 3,
+    maxSharedBetweenBothCds = 0,
+    maxNoCd = 0
+    },
+  objectProperties = (objectProperties task2025_repeat_24) {
+    anonymousObjectProportion = 1 % 1
+    }
+}

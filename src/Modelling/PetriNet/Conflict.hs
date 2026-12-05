@@ -45,6 +45,8 @@ import qualified Data.Map                         as M (
   fromList,
   )
 import qualified Data.Set                         as Set (
+  fromList,
+  size,
   toList,
   )
 
@@ -103,12 +105,18 @@ import Modelling.PetriNet.Pick (
   wrongInstances,
   )
 import Modelling.PetriNet.Reach.Type (
-  Place (Place),
+  Place,
   ShowPlace (ShowPlace),
   ShowTransition (ShowTransition),
-  Transition (Transition),
+  Transition,
   parsePlacePrec,
   parseTransitionPrec,
+  placeFromNumber,
+  placesFromOneTo,
+  showPlace,
+  showTransition,
+  transitionFromNumber,
+  transitionsFromOneTo,
   )
 import Modelling.PetriNet.Types         (
   AdvConfig,
@@ -137,7 +145,6 @@ import Control.Monad.Catch              (MonadCatch, MonadThrow)
 import Control.Monad.Extra              (findM)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
   GenericOutputCapable (..),
   LangM',
   LangM,
@@ -237,7 +244,7 @@ findConflictTask showInputHelp path task = do
       german "Die Reihenfolge der Transitionen innerhalb des Paars spielt hierbei keine Rolle."
     pure ()
   hoveringInformation True
-  extra $ Find.addText task
+  extra $ Find.addTexts task
   pure ()
 
 findConflictSyntax
@@ -245,7 +252,7 @@ findConflictSyntax
   => FindInstance net Conflict
   -> (Transition, Transition)
   -> LangM' m ()
-findConflictSyntax = toFindSyntax False . numberOfTransitions
+findConflictSyntax = toFindSyntax False . namesOfTransitions
 
 findConflictEvaluation
   :: (Alternative m, Monad m, OutputCapable m)
@@ -285,13 +292,13 @@ findConflictPlacesEvaluation task (conflict, ps) =
       english $ x' ++ " is a place causing the conflict?"
       german $ x' ++ " ist eine den Konflikt verursachende Stelle?"
     assert (ps' == inducing) $ translate $ do
-      english "The submitted solution is correct and exhaustive?"
+      english "The solution submitted is correct and exhaustive?"
       german "Die eingereichte Lösung ist korrekt und vollzählig?"
     pure ()
   let result = min
         res
         $ (base - size inducing + size correct - size wrong') % base
-  points <- printSolutionAndAssert True ((DefiniteArticle,) . fixSolution <$> ms) result
+  points <- printSolutionAndAssert ((True,DefiniteArticle,) . fixSolution <$> ms) result
   pure points
   where
     assert = continueOrAbort withSol
@@ -303,7 +310,7 @@ findConflictPlacesEvaluation task (conflict, ps) =
     withSol = Find.showSolution task
     ps' = nubSort ps
     (correct, wrong') = partition (`elem` inducing) ps
-    base = fromIntegral $ 2 + numberOfPlaces task
+    base = fromIntegral $ 2 + Set.size (namesOfPlaces task)
     size = fromIntegral . length
     what = translations $ do
         english "have a conflict"
@@ -392,7 +399,7 @@ pickConflictTask showInputHelp path task = do
     pure ()
    pure ()
   hoveringInformation True
-  extra $ Pick.addText task
+  extra $ Pick.addTexts task
   pure ()
 
 findConflictGenerate
@@ -418,10 +425,10 @@ findConflictGenerate config segment = evalRandT getInstance . mkStdGen
         drawFindWith = drawSettings,
         toFind = over lConflictPlaces nubSort c',
         net = petri,
-        numberOfPlaces = places bc,
-        numberOfTransitions = transitions bc,
+        namesOfPlaces = Set.fromList $ map showPlace $ placesFromOneTo (places bc),
+        namesOfTransitions = Set.fromList $ map showTransition $ transitionsFromOneTo (transitions bc),
         showSolution = Find.printSolution config,
-        addText = Find.extraText config
+        addTexts = Find.extraTexts config
         }
     bc = Find.basicConfig config
 
@@ -436,7 +443,7 @@ pickConflictGenerate = pickGenerate pickConflict gc ud ws et
     gc = Pick.graphConfig
     ud = Pick.useDifferentGraphLayouts
     ws = Pick.printSolution
-    et = Pick.extraText
+    et = Pick.extraTexts
 
 findConflict
   :: (MonadAlloy m, MonadThrow m, Net p n, RandomGen g)
@@ -735,7 +742,7 @@ defaultPickConflictInstance = PickInstance {
       )))
     ],
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
   }
 
 defaultFindConflictInstance :: FindInstance SimplePetriNet Conflict
@@ -748,8 +755,8 @@ defaultFindConflictInstance = FindInstance {
     withGraphvizCommand = Circo
     },
   toFind = Conflict {
-    conflictTrans = (Transition 1,Transition 3),
-    conflictPlaces = [Place 4]
+    conflictTrans = (transitionFromNumber 1, transitionFromNumber 3),
+    conflictPlaces = [placeFromNumber 4]
     },
   net = PetriLike {
     allNodes = M.fromList [
@@ -762,8 +769,8 @@ defaultFindConflictInstance = FindInstance {
       ("t3",SimpleTransition {flowOut = M.fromList [("s3",1)]})
       ]
     },
-  numberOfPlaces = 4,
-  numberOfTransitions = 3,
+  namesOfPlaces = Set.fromList ["s1", "s2", "s3", "s4"],
+  namesOfTransitions = Set.fromList ["t1", "t2", "t3"],
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
   }

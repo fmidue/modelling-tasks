@@ -25,6 +25,7 @@ module Modelling.PetriNet.Concurrency (
   pickConcurrencyTask,
   simpleFindConcurrencyTask,
   simplePickConcurrencyTask,
+  checkFindConcurrencyInstance,
   ) where
 
 import qualified Modelling.PetriNet.Find          as Find (FindInstance (..), showSolution)
@@ -40,6 +41,7 @@ import qualified Data.Map                         as M (
   empty,
   fromList,
   )
+import qualified Data.Set                         as Set
 
 import Capabilities.Alloy               (MonadAlloy)
 import Capabilities.Cache               (MonadCache)
@@ -94,8 +96,13 @@ import Modelling.PetriNet.Pick (
   wrongInstances,
   )
 import Modelling.PetriNet.Reach.Type (
-  Transition (Transition),
+  Transition,
   parseTransitionPrec,
+  placesFromOneTo,
+  showPlace,
+  showTransition,
+  transitionFromNumber,
+  transitionsFromOneTo,
   )
 import Modelling.PetriNet.Types         (
   AdvConfig (..),
@@ -119,7 +126,6 @@ import Control.Monad.Catch              (MonadCatch, MonadThrow)
 import Control.Monad.Extra              (findM)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
   GenericOutputCapable (..),
   LangM',
   LangM,
@@ -141,7 +147,7 @@ import Control.Monad.Random (
   mkStdGen,
   )
 import Control.Monad.Trans              (MonadTrans (lift))
-import Data.Bifunctor                   (Bifunctor (bimap), first)
+import Data.Bifunctor                   (Bifunctor (bimap))
 import Data.Data                        (Data, Typeable)
 import Data.Either                      (isLeft)
 import Data.GraphViz.Commands           (GraphvizCommand (Circo, Fdp))
@@ -230,7 +236,7 @@ findConcurrencyTask showInputHelp path task = do
         |]
     pure ()
   hoveringInformation True
-  extra $ Find.addText task
+  extra $ Find.addTexts task
   pure ()
 
 findConcurrencySyntax
@@ -238,7 +244,7 @@ findConcurrencySyntax
   => FindInstance net (Concurrent Transition)
   -> (Transition, Transition)
   -> LangM' m ()
-findConcurrencySyntax = toFindSyntax False . numberOfTransitions
+findConcurrencySyntax = toFindSyntax False . namesOfTransitions
 
 findConcurrencyEvaluation
   :: (Monad m, OutputCapable m)
@@ -249,8 +255,8 @@ findConcurrencyEvaluation task x = do
   let what = translations $ do
         english "are concurrently activated"
         german "sind nebenläufig aktiviert"
-  uncurry (printSolutionAndAssert False)
-    . first (fmap (DefiniteArticle,))
+  uncurry (printSolutionAndAssert .
+            fmap (False,DefiniteArticle,))
     $=<< unLangM $ toFindEvaluation what withSol concur x
   where
     concur = findConcurrencySolution task
@@ -260,6 +266,12 @@ findConcurrencySolution :: FindInstance net (Concurrent a) -> (a, a)
 findConcurrencySolution task = concur
   where
     Concurrent concur = toFind task
+
+checkFindConcurrencyInstance
+  :: OutputCapable m
+  => FindInstance net (Concurrent Transition)
+  -> LangM m
+checkFindConcurrencyInstance inst = findConcurrencySyntax inst (findConcurrencySolution inst)
 
 simplePickConcurrencyTask
   :: (MonadCache m,
@@ -340,7 +352,7 @@ pickConcurrencyTask showInputHelp path task = do
     pure ()
    pure ()
   hoveringInformation True
-  extra $ Pick.addText task
+  extra $ Pick.addTexts task
   pure ()
 
 findConcurrencyGenerate
@@ -364,10 +376,10 @@ findConcurrencyGenerate config segment = evalRandT getInstance . mkStdGen
         drawFindWith = drawSettings,
         toFind = c',
         net = petri,
-        numberOfPlaces = places bc,
-        numberOfTransitions = transitions bc,
+        namesOfPlaces = Set.fromList $ map showPlace $ placesFromOneTo (places bc),
+        namesOfTransitions = Set.fromList $ map showTransition $ transitionsFromOneTo (transitions bc),
         showSolution = Find.printSolution config,
-        addText = Find.extraText config
+        addTexts = Find.extraTexts config
         }
     bc = Find.basicConfig config
 
@@ -393,7 +405,7 @@ pickConcurrencyGenerate = pickGenerate pickConcurrency gc ud ws et
     gc = Pick.graphConfig
     ud = Pick.useDifferentGraphLayouts
     ws = Pick.printSolution
-    et = Pick.extraText
+    et = Pick.extraTexts
 
 
 pickConcurrency
@@ -585,7 +597,7 @@ defaultPickConcurrencyInstance = PickInstance {
       )))
     ],
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
   }
 
 defaultFindConcurrencyInstance :: FindInstance SimplePetriNet (Concurrent Transition)
@@ -597,7 +609,7 @@ defaultFindConcurrencyInstance = FindInstance {
     with1Weights = False,
     withGraphvizCommand = Circo
     },
-  toFind = Concurrent (Transition 1,Transition 3),
+  toFind = Concurrent (transitionFromNumber 1, transitionFromNumber 3),
   net = PetriLike {
     allNodes = M.fromList [
       ("s1",SimplePlace {initial = 2, flowOut = M.fromList [("t1",1),("t2",2),("t3",1)]}),
@@ -609,8 +621,8 @@ defaultFindConcurrencyInstance = FindInstance {
       ("t3",SimpleTransition {flowOut = M.fromList [("s2",2)]})
       ]
     },
-  numberOfPlaces = 4,
-  numberOfTransitions = 3,
+  namesOfPlaces = Set.fromList ["s1", "s2", "s3", "s4"],
+  namesOfTransitions = Set.fromList ["t1", "t2", "t3"],
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
   }

@@ -63,7 +63,7 @@ dependencies:
   - latex-svg-image
   - lens
   - mtl
-  - output-blocks >= 0.5.0.1 && < 0.6
+  - output-blocks >= 0.6.0.0 && < 0.7
   - parsec
   - polysemy-plugin
   - random
@@ -82,7 +82,6 @@ library:
   exposed-modules:
     - Modelling.ActivityDiagram.ActionSequences
     - Modelling.ActivityDiagram.Alloy
-    - Modelling.ActivityDiagram.Auxiliary.Parser
     - Modelling.ActivityDiagram.Config
     - Modelling.ActivityDiagram.Datatype
     - Modelling.ActivityDiagram.EnterAS
@@ -97,6 +96,7 @@ library:
     - Modelling.ActivityDiagram.SelectPetri
     - Modelling.ActivityDiagram.Shuffle
     - Modelling.Auxiliary.Common
+    - Modelling.Auxiliary.Diagrams
     - Modelling.Auxiliary.Shuffle.All
     - Modelling.Auxiliary.Shuffle.NamesAndLayout
     - Modelling.Auxiliary.Output
@@ -109,6 +109,7 @@ library:
     - Modelling.CdOd.MatchCdOd
     - Modelling.CdOd.NameCdError
     - Modelling.CdOd.Output
+    - Modelling.CdOd.Phrasing
     - Modelling.CdOd.RepairCd
     - Modelling.CdOd.SelectValidCd
     - Modelling.CdOd.Types

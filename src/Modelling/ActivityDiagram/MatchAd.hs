@@ -49,14 +49,14 @@ import Modelling.Auxiliary.Common       (getFirstInstance)
 
 import Autolib.Hash                     (Hashable)
 import Autolib.Reader                   (Reader)
-import Autolib.ToDoc                    (ToDoc)
+import Autolib.ToDoc                    (ToDoc, toDoc, render)
 import Control.Applicative (Alternative ((<|>)))
 import Control.Monad                    (when)
 import Control.Monad.Catch              (MonadThrow)
 import Control.Monad.Trans.Class (lift)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   Rated,
@@ -66,7 +66,6 @@ import Control.OutputCapable.Blocks (
   extra,
   german,
   translate,
-  translations,
   multipleChoice,
   )
 import Control.Monad.Random (
@@ -80,16 +79,13 @@ import Data.Map (Map)
 import Data.Maybe (isJust, isNothing, fromJust)
 import Data.String.Interpolate (i, iii)
 import GHC.Generics (Generic)
-import Modelling.Auxiliary.Output (
-  addPretext,
-  )
 import System.Random.Shuffle (shuffleM)
 
 data MatchAdInstance = MatchAdInstance {
   activityDiagram :: UMLActivityDiagram,
   plantUMLConf :: PlantUmlConfig,
   showSolution :: Bool,
-  addText :: ExtraText
+  addTexts :: [ExtraText]
 }
   deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
@@ -99,7 +95,7 @@ data MatchAdConfig = MatchAdConfig {
   hideBranchConditions :: Bool,
   withActivityFinalInForkBlocks :: !(Maybe Bool),
   printSolution :: Bool,
-  extraText :: ExtraText
+  extraTexts :: [ExtraText]
 }
   deriving (Generic, Read, Reader, Show, ToDoc)
 
@@ -110,7 +106,7 @@ defaultMatchAdConfig = MatchAdConfig {
   hideBranchConditions = False,
   withActivityFinalInForkBlocks = Just True,
   printSolution = True,
-  extraText = NoExtraText
+  extraTexts = []
 }
 
 checkMatchAdConfig :: MatchAdConfig -> Maybe String
@@ -205,10 +201,10 @@ matchAdTask showInputHelp path task = do
     translate $ do
       english [i|To do so, state your answer as in the following example:|]
       german [i|Geben Sie dazu Ihre Antwort wie im folgenden Beispiel an:|]
-    code $ show matchAdInitial
+    code $ render $ toDoc matchAdInitial
     pure ()
 
-  extra $ addText task
+  extra $ addTexts task
 
   pure ()
 
@@ -227,15 +223,37 @@ matchAdInitial = MatchAdSolution {
 
 matchAdSyntax
   :: OutputCapable m
-  => MatchAdInstance
+  => Bool
+  -- ^ Whether to do a full check. If False, skips non-negativity checks.
+  -> MatchAdInstance
   -> MatchAdSolution
   -> LangM m
-matchAdSyntax task sub = addPretext $ do
+matchAdSyntax fullCheck task sub = do
   let adNames = map name $ filter (\n -> isActionNode n || isObjectNode n) $ nodes $ activityDiagram task
       subNames = actionNodeNames sub ++ objectNodeNames sub
-  assertion (all (`elem` adNames) subNames) $ translate $ do
+  when fullCheck $ assertion (all (`elem` adNames) subNames) $ translate $ do
     english "Referenced node names are part of the given activity diagram?"
     german "Referenzierte Knotennamen sind Bestandteil des gegebenen Aktivitätsdiagramms?"
+
+  withinBounds "decision nodes" "Verzweigungsknoten" countOfDecisionNodes
+  withinBounds "merge nodes" "Verbindungsknoten" countOfMergeNodes
+  withinBounds "forks" "Gabelungen" countOfForks
+  withinBounds "joins" "Vereinigungen" countOfJoins
+  withinBounds "initial nodes" "Startknoten" countOfInitialNodes
+  withinBounds "activity final nodes" "Aktivitätsenden" countOfActivityFinalNodes
+  withinBounds "flow final nodes" "Flussenden" countOfFlowFinalNodes
+
+  pure ()
+
+  where
+    withinBounds en de field = do
+      when fullCheck $ assertion (field sub >= 0) $ translate $ do
+        english [iii|Stated count of #{en} is not negative?|]
+        german [iii|Angegebene Anzahl von #{de} ist nicht negativ?|]
+      assertion (field sub <= length (nodes $ activityDiagram task)) $ translate $ do
+        english [iii|Stated count of #{en} is not greater than count of elements in the activity diagram?|]
+        german [iii|Angegebene Anzahl von #{de} ist nicht größer als Anzahl von Elementen im Aktivitätsdiagramm?|]
+      pure ()
 
 matchAdEvaluation
   :: OutputCapable m
@@ -243,17 +261,14 @@ matchAdEvaluation
   -> MatchAdSolution
   -> Rated m
 matchAdEvaluation task sub = do
-  let as = translations $ do
-        english "answer parts"
-        german "Teilantworten"
-      sol = matchAdSolution task
+  let sol = matchAdSolution task
       solutionString =
         if showSolution task
-        then Just . (DefiniteArticle,) $ show sol
+        then Just . (DefiniteArticle,) $ render $ toDoc sol
         else Nothing
       solution = matchAdSolutionMap sol
       sub' = M.keys $ matchAdSolutionMap sub
-  multipleChoice as solutionString solution sub'
+  multipleChoice Nothing solutionString solution sub'
 
 matchAdSolutionMap
   :: MatchAdSolution
@@ -299,7 +314,7 @@ getMatchAdTask config = do
       suppressBranchConditions = hideBranchConditions config
       },
     showSolution = printSolution config,
-    addText = extraText config
+    addTexts = extraTexts config
   }
 
 defaultMatchAdInstance :: MatchAdInstance
@@ -348,5 +363,5 @@ defaultMatchAdInstance = MatchAdInstance {
   },
   plantUMLConf = defaultPlantUmlConfig,
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
 }

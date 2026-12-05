@@ -33,6 +33,7 @@ task2023_29 = DeadlockConfig {
   showLengthHint = False,
   showMinLengthHint = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   fusableTransitionsConsumingAreExactly = Nothing,
   fusableTransitionsProducingAreExactly = Nothing,
   filterConfig = defaultFilterConfig { forbiddenCycleLengths = [], absentTransitionsRequirement = 0, requireCycleLengthsAny = [] }
@@ -63,6 +64,7 @@ task2023_30 = DeadlockConfig {
   showLengthHint = False,
   showMinLengthHint = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   fusableTransitionsConsumingAreExactly = Nothing,
   fusableTransitionsProducingAreExactly = Nothing,
   filterConfig = defaultFilterConfig { forbiddenCycleLengths = [], requireCycleLengthsAny = [] }
@@ -107,6 +109,7 @@ task2024_61 = DeadlockConfig {
   showLengthHint = False,
   showMinLengthHint = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   fusableTransitionsConsumingAreExactly = Nothing,
   fusableTransitionsProducingAreExactly = Nothing,
   filterConfig = defaultFilterConfig { absentTransitionsRequirement = 0, forbiddenCycleLengths = [], requireCycleLengthsAny = [] }
@@ -120,6 +123,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 1:55min
 average CPU usage: 97.54%
 average memory usage: 378.04 MB
+used in 2025 as: PetriDeadlockDropdownsUnAvailable-Quiz (at the time)
 -}
 task2025_29 :: DeadlockConfig
 task2025_29 = DeadlockConfig {
@@ -146,6 +150,7 @@ task2025_29 = DeadlockConfig {
   showLengthHint = False,
   showMinLengthHint = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   fusableTransitionsConsumingAreExactly  = Nothing,
   fusableTransitionsProducingAreExactly  = Just 1,
   filterConfig = FilterConfig {
@@ -162,6 +167,19 @@ task2025_29 = DeadlockConfig {
   }
 
 {-|
+points: 0.2
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 4.25s
+total run time on the cluster (not including queuing time): 12s
+average CPU usage: 73.14%
+average memory usage:372.83 MB
+used as: PetriDeadlockFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_35 :: DeadlockConfig
+task2025_repeat_35 = task2025_29
+
+{-|
 points: 0.25
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 50
@@ -169,6 +187,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 11:08:20h
 average CPU usage: 98.99%
 average memory usage: 372.13 MB
+used in 2025 as: PetriDeadlockDropdownsUnAvailable-Quiz (at the time)
 -}
 task2025_30 :: DeadlockConfig
 task2025_30 = DeadlockConfig {
@@ -195,6 +214,7 @@ task2025_30 = DeadlockConfig {
   showLengthHint = False,
   showMinLengthHint = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   fusableTransitionsConsumingAreExactly  = Just 2,
   fusableTransitionsProducingAreExactly  = Just 2,
   filterConfig = FilterConfig {
@@ -211,6 +231,19 @@ task2025_30 = DeadlockConfig {
   }
 
 {-|
+points: 0.175
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 2:02:41h
+total run time on the cluster (not including queuing time): 11:30:36h
+average CPU usage: 98.99%
+average memory usage: 372.25 MB
+used as: PetriDeadlockFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_36 :: DeadlockConfig
+task2025_repeat_36 = task2025_30
+
+{-|
 points: 0.1
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 100
@@ -218,6 +251,20 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 11:23:03h
 average CPU usage: 98.60%
 average memory usage: 371.97 MB
+used in 2025 as: PetriDeadlockDropdownsUnAvailable-Quiz (at the time)
 -}
 task2025_59 :: DeadlockConfig
 task2025_59 = task2025_30
+
+{-|
+points: 0.175
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:48:48h
+total run time on the cluster (not including queuing time): 09:35:20h
+average CPU usage: 98.96%
+average memory usage: 372.16 MB
+used as: PetriDeadlockFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_37 :: DeadlockConfig
+task2025_repeat_37 = task2025_30

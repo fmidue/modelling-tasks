@@ -68,6 +68,8 @@ import Modelling.PetriNet.Reach.Property (
 import Modelling.PetriNet.Reach.ConfigValidation (
   checkBasicPetriConfig,
   checkFilterConfigWith,
+  checkBaseInstance,
+  checkSolutionLength,
   )
 import Modelling.PetriNet.Reach.Reach   (
   assertReachPoints,
@@ -80,7 +82,7 @@ import Modelling.PetriNet.Reach.Reach   (
   validateDrawabilityAndSolutionFiltering,
   )
 import Modelling.PetriNet.Reach.Roll    (netLimitsFiltered, simpleConnectionGenerator)
-import Modelling.PetriNet.Reach.Step    (executes, successors)
+import Modelling.PetriNet.Reach.Step    (executes, executeSequence, successors)
 import Modelling.PetriNet.Reach.Type (
   ArrowDensityConstraints(..),
   Capacity (Unbounded),
@@ -98,10 +100,15 @@ import Modelling.PetriNet.Reach.Type (
   example,
   noArrowDensityConstraints,
   noTransitionBehaviorConstraints,
+  placesFromOneTo,
+  transitionFromNumber,
+  transitionsFromOneTo,
   )
 
 import Control.Applicative              (Alternative, (<|>))
 import Control.OutputCapable.Blocks (
+  ExtraText (..),
+  GenericOutputCapable (assertion),
   LangM,
   OutputCapable,
   Rated,
@@ -119,8 +126,10 @@ import Control.OutputCapable.Blocks.Generic (
 import Data.Functor                     ((<&>))
 import Data.Bifunctor                   (bimap)
 import Data.Either.Combinators          (whenRight)
+import Data.Either.Extra                (fromEither)
 import Control.Functor.Trans            (FunctorTrans (lift))
-import Control.Monad                    (guard)
+import Control.Monad                    (guard, when)
+import Data.Foldable                    (traverse_)
 import Control.Monad.Catch              (MonadCatch, MonadThrow)
 import Control.Monad.Extra              (whenJust)
 import Control.Monad.Random             (RandomGen, evalRandT, mkStdGen)
@@ -135,10 +144,21 @@ import Data.Typeable                    (Typeable)
 import GHC.Generics                     (Generic)
 
 verifyDeadlock
-  :: (OutputCapable m, Show a, Show t, Ord t, Ord a)
-  => DeadlockInstance a t
+  :: (Ord a, OutputCapable m, Show a)
+  => DeadlockInstance a Transition
   -> LangM m
-verifyDeadlock = validate Default . petriNet
+verifyDeadlock inst@DeadlockInstance{..} =
+  validate Default petriNet
+  *> checkBaseInstance minLength noLongerThan withLengthHint rejectSpaceballsLength
+  *> traverse_ checkSolution (fromEither shortestSolutions)
+  where
+    checkSolution ts =
+      deadlockSyntax True inst ts
+      *> checkSolutionLength minLength withLengthHint ts
+      *> assertion (isDeadlockReached ts) (translate $ do
+           english "Solution sequence leads to a deadlock state?"
+           german "Lösungssequenz führt zu einem Deadlock-Zustand?")
+    isDeadlockReached = maybe False (null . successors petriNet) . executeSequence petriNet
 
 deadlockTask
   :: (
@@ -167,20 +187,25 @@ deadlockTask showInputHelp path inst = do
     (minLength inst)
     (withMinLengthHint inst)
     Nothing
+    (addTexts inst)
 
 deadlockInitial :: DeadlockInstance s Transition -> TransitionsList
 deadlockInitial = TransitionsList . reverse . S.toList . transitions . petriNet
 
 deadlockSyntax
   :: OutputCapable m
-  => DeadlockInstance Place Transition
+  => Bool
+  -- ^ Whether to do a full check. If False, only check for Spaceballs pattern.
+  -> DeadlockInstance a Transition
   -> [Transition]
   -> LangM m
-deadlockSyntax inst ts =
+deadlockSyntax fullCheck inst ts =
+ when fullCheck (
   do transitionsValid (petriNet inst) ts
      isNoLonger (noLongerThan inst) ts
-     rejectSpaceballsPattern (rejectSpaceballsLength inst) ts
      pure ()
+ )
+ *> rejectSpaceballsPattern (rejectSpaceballsLength inst) ts
 
 deadlockEvaluation
   :: (
@@ -209,7 +234,7 @@ deadlockEvaluation path deadlock ts =
     (const $ null . successors n)
     minLength
     deadlockInstance
-    ts
+    (length ts)
     eitherOutcome
   where
     deadlockInstance = toShowDeadlockInstance deadlock
@@ -230,6 +255,7 @@ data DeadlockInstance s t = DeadlockInstance {
   shortestSolutions :: Either (NonEmpty [t]) (NonEmpty [t]),
   withLengthHint    :: Maybe Int,
   withMinLengthHint :: Bool,
+  addTexts          :: [ExtraText],
   -- | Minimum length of Spaceballs PIN pattern to reject during syntax checking.
   -- If set to @Just n@, sequences starting with @n@ or more consecutive transitions
   -- (e.g., @[t1, t2, t3, t4]@) will be rejected.
@@ -255,6 +281,7 @@ bimapDeadlockInstance f g DeadlockInstance {..} = DeadlockInstance {
     shortestSolutions = bimap (fmap (map g)) (fmap (map g)) shortestSolutions,
     withLengthHint    = withLengthHint,
     withMinLengthHint = withMinLengthHint,
+    addTexts          = addTexts,
     rejectSpaceballsLength = rejectSpaceballsLength
     }
 
@@ -282,6 +309,7 @@ data DeadlockConfig = DeadlockConfig {
   showLengthHint      :: Bool,
   showMinLengthHint   :: Bool,
   showPlaceNamesInNet :: Bool,
+  extraTexts          :: [ExtraText],
   -- | Require exactly this many transitions with exactly one input place,
   -- which is exclusively consumed from by that transition.
   -- If @Nothing@, no constraint on fusable transitions consuming.
@@ -313,6 +341,7 @@ defaultDeadlockConfig =
   showLengthHint      = False,
   showMinLengthHint   = True,
   showPlaceNamesInNet = False,
+  extraTexts          = [],
   fusableTransitionsConsumingAreExactly = Nothing,
   fusableTransitionsProducingAreExactly = Nothing,
   filterConfig        = defaultFilterConfig { solutionSetLimit = Nothing, forbiddenCycleLengths = [4], requireCycleLengthsAny = [], transitionCoverageRequirement = 1 % 2 }
@@ -325,10 +354,14 @@ defaultDeadlockInstance = DeadlockInstance {
   noLongerThan      = Nothing,
   petriNet          = fst example,
   showPlaceNames    = False,
-  maxDisplayedSolutions = 0,
-  shortestSolutions = Left ([] :| []), -- TO DO: add a solution
+  maxDisplayedSolutions = 1,
+  shortestSolutions = Left ([
+    transitionFromNumber 3, transitionFromNumber 3, transitionFromNumber 3,
+    transitionFromNumber 2, transitionFromNumber 2, transitionFromNumber 2
+    ] :| []),
   withLengthHint    = Just 9,
   withMinLengthHint = True,
+  addTexts          = [],
   rejectSpaceballsLength = Nothing
   }
 
@@ -416,6 +449,7 @@ generateDeadlock conf@DeadlockConfig {..} seed = do
     withLengthHint    =
       if showLengthHint then Just maxTransitionLength else Nothing,
     withMinLengthHint = showMinLengthHint,
+    addTexts          = extraTexts,
     rejectSpaceballsLength = spaceballsPrefixThreshold filterConfig
     }
 
@@ -437,8 +471,8 @@ try
   => DeadlockConfig
   -> MaybeT (RandT g m) (Net Place Transition, GraphvizCommand, Either (NonEmpty [Transition]) (NonEmpty [Transition]))
 try conf = do
-    let ps = [Place 1 .. Place (numPlaces conf)]
-        ts = [Transition 1 .. Transition (numTransitions conf)]
+    let ps = placesFromOneTo (numPlaces conf)
+        ts = transitionsFromOneTo (numTransitions conf)
         requiredFusableTransitionsConsuming = fromMaybe 0 $ fusableTransitionsConsumingAreExactly conf
         requiredFusableTransitionsProducing = fromMaybe 0 $ fusableTransitionsProducingAreExactly conf
     -- Pre-generate fusable node connections and bind appropriate version of netLimitsFiltered
@@ -515,7 +549,7 @@ exampleInstance :: Net Int Int
 exampleInstance =
   Net {
   places = S.fromList [1, 2, 3, 4, 5],
-  transitions = S.fromList [1, 2, 3, 4, 5],
+  transitions = S.fromList [1, 2, 3, 4, 5, 7],
   connections = [
       ([1], 1, [1, 2, 3]),
       ([2], 2, [3, 4]),

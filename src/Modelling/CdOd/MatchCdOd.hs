@@ -4,6 +4,7 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE NondecreasingIndentation #-}
 {-# LANGUAGE PatternGuards #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -22,10 +23,11 @@ module Modelling.CdOd.MatchCdOd (
   getODInstances,
   matchCdOd,
   matchCdOdEvaluation,
-  matchCdOdSolution,
   matchCdOdSyntax,
   matchCdOdTask,
+  matchingToSolution,
   matchingShow,
+  toMatching,
   takeRandomInstances,
   ) where
 
@@ -33,15 +35,15 @@ import qualified Modelling.CdOd.CdAndChanges.Transform as Changes (transform)
 
 import qualified Data.Bimap                       as BM (fromList, insert)
 import qualified Data.Map                         as M (
-  adjust,
+  empty,
   elems,
   filter,
   foldrWithKey,
   fromAscList,
   fromList,
+  insertWith,
   keys,
   lookup,
-  map,
   size,
   toList,
   traverseWithKey,
@@ -87,6 +89,7 @@ import Modelling.CdOd.Output            (cacheCd, cacheOd)
 import Modelling.CdOd.Phrasing          (numberWords)
 import Modelling.CdOd.Types (
   Cd,
+  CdConstraints (..),
   CdDrawSettings (..),
   CdMutation (..),
   ClassConfig (..),
@@ -102,8 +105,10 @@ import Modelling.CdOd.Types (
   Relationship (..),
   RelationshipMutation (ChangeKind),
   allCdMutations,
+  allowNothing,
   anonymiseObjects,
   associationNames,
+  checkCdConstraints,
   checkCdDrawSettings,
   checkCdMutations,
   checkClassConfigAndObjectProperties,
@@ -112,6 +117,7 @@ import Modelling.CdOd.Types (
   checkObjectProperties,
   checkOmittedDefaultMultiplicities,
   classNames,
+  defaultCdConstraints,
   defaultOmittedDefaultMultiplicities,
   defaultProperties,
   fromClassDiagram,
@@ -139,7 +145,7 @@ import Control.Monad.Fail               (MonadFail)
 #endif
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   OutputCapable,
@@ -198,7 +204,7 @@ data MatchCdOdInstance
     instances      :: Map Char ([Int], Od),
     showSolution   :: !Bool,
     taskText       :: !MatchCdOdTaskText,
-    addText        :: ExtraText
+    addTexts       :: [ExtraText]
   } deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
 data OdDistributionConfig =
@@ -212,6 +218,7 @@ data OdDistributionConfig =
 data MatchCdOdConfig
   = MatchCdOdConfig {
     allowedCdMutations :: ![CdMutation],
+    cdConstraints    :: !CdConstraints,
     classConfig      :: ClassConfig,
     maxInstances     :: Maybe Integer,
     odDistribution   :: OdDistributionConfig,
@@ -221,13 +228,14 @@ data MatchCdOdConfig
     printSolution    :: Bool,
     timeout          :: Maybe Int,
     withNonTrivialInheritance :: Maybe Bool,
-    extraText        :: ExtraText
+    extraTexts       :: [ExtraText]
   } deriving (Generic, Read, Reader, Show, ToDoc)
 
 defaultMatchCdOdConfig :: MatchCdOdConfig
 defaultMatchCdOdConfig
   = MatchCdOdConfig {
     allowedCdMutations = allCdMutations,
+    cdConstraints = defaultCdConstraints,
     classConfig  = ClassConfig {
         classLimits        = (4, 4),
         aggregationLimits  = (1, Just 2),
@@ -236,7 +244,7 @@ defaultMatchCdOdConfig
         inheritanceLimits  = (1, Just 2),
         relationshipLimits = (3, Just 4)
       },
-    maxInstances     = Just 200,
+    maxInstances     = Just 2000,
     objectConfig = ObjectConfig {
       linkLimits           = (4, Just 10),
       linksPerObjectLimits = (0, Just 4),
@@ -259,12 +267,22 @@ defaultMatchCdOdConfig
     printSolution    = True,
     timeout          = Nothing,
     withNonTrivialInheritance = Just True,
-    extraText        = NoExtraText
+    extraTexts       = []
   }
 
 toMatching :: [Int] -> Map Char [Int] -> Map (Int, Char) Bool
 toMatching cds m =
   M.fromList [((cd, od), cd `elem` cdList) | cd <- cds, (od, cdList) <- M.toList m]
+
+-- | Reconstruct grouped letter solutions from a pairwise matching map.
+matchingToSolution :: Map (Int, Char) Bool -> [(Int, Letters)]
+matchingToSolution =
+  M.toList
+  . fmap Letters
+  . M.foldrWithKey
+      (\(cd, od) doesMatch ->
+        M.insertWith (++) cd [od | doesMatch])
+      M.empty
 
 checkOdDistributionConfig :: Maybe Integer -> OdDistributionConfig -> Maybe String
 checkOdDistributionConfig maxInstances OdDistributionConfig {..}
@@ -325,8 +343,16 @@ checkMatchCdOdConfig MatchCdOdConfig {..}
     class diagrams, i.e. if 'allowedCdMutations' include any of
     'AddRelationship', 'RemoveRelationship' or 'MutateRelationship ChangeKind'.
     |]
+  | isJust (anyCompositionCyclesInvolveInheritances cdConstraints)
+  = Just [iii|
+    Setting anyCompositionCyclesInvolveInheritances to True or False
+    makes no sense for this task type,
+    as only valid class diagrams (i.e. without composition cycles)
+    are generated.
+    |]
   | otherwise
   = checkClassConfigWithProperties classConfig defaultProperties
+  <|> checkCdConstraints classConfig allowNothing cdConstraints
   <|> checkCdMutations allowedCdMutations
   <|> checkOdDistributionConfig maxInstances odDistribution
   <|> checkObjectProperties objectProperties
@@ -365,27 +391,11 @@ matchCdOdTask
   -> MatchCdOdInstance
   -> LangM m
 matchCdOdTask showInputHelp path task = do
-  toTaskText showInputHelp path task
-  hoveringInformation True
-  pure ()
-
-toTaskText
-  :: (
-    MonadCache m,
-    MonadDiagrams m,
-    MonadGraphviz m,
-    MonadThrow m,
-    OutputCapable m
-    )
-  => Bool
-  -> FilePath
-  -> MatchCdOdInstance
-  -> LangM m
-toTaskText showInputHelp path task = do
   specialToOutputCapable (toTaskSpecificText path task) (taskText task)
   when showInputHelp $
     toOutputCapable (inputHelpText hasGivenCds $ M.size $ diagrams task)
-  extra $ addText task
+  hoveringInformation True
+  extra $ addTexts task
   pure ()
   where
     hasGivenCds = Special GivenCds `elem` taskText task
@@ -582,7 +592,7 @@ matchCdOdEvaluation
   -> MatchCdOdInstance
   -> t (Int, Letters)
   -> Rated m
-matchCdOdEvaluation path task@MatchCdOdInstance {..} sub' = do
+matchCdOdEvaluation path MatchCdOdInstance {..} sub' = do
   let sub = toMatching' sub'
       sol = fst <$> instances
       matching = toMatching (M.keys diagrams) sol
@@ -593,9 +603,9 @@ matchCdOdEvaluation path task@MatchCdOdInstance {..} sub' = do
       solution =
         if showSolution
         then Just . (DefiniteArticle,) . show . matchingShow
-          $ matchCdOdSolution task
+          $ matchingToSolution matching
         else Nothing
-  reRefuse (multipleChoice what solution matching sub) $
+  reRefuse (multipleChoice (Just what) solution matching sub) $
     when showSolution $ do
       unless (Special GivenCds `elem` taskText) $ do
         paragraph $ translate $ do
@@ -632,14 +642,6 @@ matchCdOdEvaluation path task@MatchCdOdInstance {..} sub' = do
     toMatching' =
       foldr (\(c, ys) xs -> foldr ((:) . (c,)) xs (lettersList ys)) []
 
-matchCdOdSolution :: MatchCdOdInstance -> [(Int, Letters)]
-matchCdOdSolution task = M.toList $ reverseMapping (fst <$> instances task)
-  where
-    reverseMapping :: Map Char [Int] -> Map Int Letters
-    reverseMapping = fmap (fmap Letters) . M.foldrWithKey
-      (\x ys xs -> foldr (M.adjust (x:)) xs ys)
-      $ M.map (const []) (diagrams task)
-
 matchCdOd
   :: (MonadAlloy m, MonadCatch m, MonadFail m)
   => MatchCdOdConfig
@@ -675,7 +677,7 @@ getMatchCdOdTask f config@MatchCdOdConfig {..} = do
         instances      = ods',
         showSolution = printSolution,
         taskText = defaultMatchCdOdTaskText (M.size cds) (M.size ods'),
-        addText = extraText
+        addTexts = extraTexts
         }
   where
     toOd possibleLinkNames =
@@ -698,12 +700,34 @@ defaultMatchCdOdInstance = MatchCdOdInstance {
     },
   diagrams = M.fromList [
     (1, ClassDiagram {
-      classNames = ["C", "D", "B", "A"],
+      classNames = ["A", "C", "D", "B"],
       relationships = [
         Aggregation {
-          aggregationName = "z",
+          aggregationName = "v",
           aggregationPart = LimitedLinking {
+            linking = "D",
+            limits = (1, Nothing)
+            },
+          aggregationWhole = LimitedLinking {
+            linking = "C",
+            limits = (0, Nothing)
+            }
+          },
+        Association {
+          associationName = "z",
+          associationFrom = LimitedLinking {
             linking = "B",
+            limits = (0, Just 2)
+            },
+          associationTo = LimitedLinking {
+            linking = "A",
+            limits = (1, Nothing)
+            }
+          },
+        Aggregation {
+          aggregationName = "w",
+          aggregationPart = LimitedLinking {
+            linking = "C",
             limits = (0, Just 2)
             },
           aggregationWhole = LimitedLinking {
@@ -711,194 +735,175 @@ defaultMatchCdOdInstance = MatchCdOdInstance {
             limits = (1, Nothing)
             }
           },
-        Association {
-          associationName = "w",
-          associationFrom = LimitedLinking {
-            linking = "C",
-            limits = (1, Nothing)
-            },
-          associationTo = LimitedLinking {
-            linking = "D",
-            limits = (1, Nothing)
-            }
+        Inheritance {
+          subClass = "B",
+          superClass = "C"
           },
         Composition {
-          compositionName = "x",
+          compositionName = "y",
           compositionPart = LimitedLinking {
             linking = "D",
-            limits = (1, Just 2)
+            limits = (0, Just 1)
             },
           compositionWhole = LimitedLinking {
             linking = "A",
             limits = (0, Just 1)
             }
-          },
-        Inheritance {
-          subClass = "C",
-          superClass = "A"
           }
         ]
       }),
     (2, ClassDiagram {
-      classNames = ["B", "D", "A", "C"],
+      classNames = ["C", "A", "D", "B"],
       relationships = [
-        Association {
-          associationName = "w",
-          associationFrom = LimitedLinking {
-            linking = "C",
-            limits = (1, Nothing)
-            },
-          associationTo = LimitedLinking {
-            linking = "D",
-            limits = (1, Nothing)
-            }
-          },
-        Aggregation {
-          aggregationName = "z",
-          aggregationPart = LimitedLinking {
-            linking = "B",
-            limits = (0, Just 2)
-            },
-          aggregationWhole = LimitedLinking {
-            linking = "A",
-            limits = (1, Nothing)
-            }
-          },
-        Composition {
-          compositionName = "x",
-          compositionPart = LimitedLinking {
-            linking = "A",
-            limits = (2, Nothing)
-            },
-          compositionWhole = LimitedLinking {
-            linking = "D",
-            limits = (0, Just 1)
-            }
-          },
         Inheritance {
           subClass = "C",
           superClass = "A"
+          },
+        Inheritance {
+          subClass = "B",
+          superClass = "C"
+          },
+        Composition {
+          compositionName = "y",
+          compositionPart = LimitedLinking {
+            linking = "D",
+            limits = (0, Just 1)
+            },
+          compositionWhole = LimitedLinking {
+            linking = "A",
+            limits = (0, Just 1)
+            }
+          },
+        Aggregation {
+          aggregationName = "v",
+          aggregationPart = LimitedLinking {
+            linking = "D",
+            limits = (1, Nothing)
+            },
+          aggregationWhole = LimitedLinking {
+            linking = "C",
+            limits = (0, Nothing)
+            }
           }
         ]
       })
     ],
   hiddenReferenceCd  = Just $ ClassDiagram {
-    classNames = ["A", "C", "D", "B"],
+    classNames = ["C", "A", "D", "B"],
     relationships = [
-      Composition {
-        compositionName = "x",
-        compositionPart = LimitedLinking {
-          linking = "A",
-          limits = (1, Just 2)
-          },
-        compositionWhole = LimitedLinking {
-          linking = "D",
-          limits = (0, Just 1)
-          }
-        },
       Aggregation {
         aggregationName = "w",
         aggregationPart = LimitedLinking {
           linking = "C",
-          limits = (1, Nothing)
-          },
-        aggregationWhole = LimitedLinking {
-          linking = "D",
-          limits = (1, Nothing)
-          }
-        },
-      Inheritance {
-        subClass = "C",
-        superClass = "A"
-        },
-      Aggregation {
-        aggregationName = "z",
-        aggregationPart = LimitedLinking {
-          linking = "B",
           limits = (0, Just 2)
           },
         aggregationWhole = LimitedLinking {
           linking = "A",
           limits = (1, Nothing)
           }
+        },
+      Inheritance {
+        subClass = "B",
+        superClass = "C"
+        },
+      Aggregation {
+        aggregationName = "v",
+        aggregationPart = LimitedLinking {
+          linking = "D",
+          limits = (2, Nothing)
+          },
+        aggregationWhole = LimitedLinking {
+          linking = "C",
+          limits = (0, Nothing)
+          }
+        },
+      Composition {
+        compositionName = "y",
+        compositionPart = LimitedLinking {
+          linking = "D",
+          limits = (0, Just 1)
+          },
+        compositionWhole = LimitedLinking {
+          linking = "A",
+          limits = (0, Just 1)
+          }
         }
-        ]
-      },
+      ]
+    },
   instances = M.fromList [
-    ('a', ([1], ObjectDiagram {
+    ('a', ([], ObjectDiagram {
       objects = [
-        Object {isAnonymous = True, objectName = "b1", objectClass = "B"},
-        Object {isAnonymous = False, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = False, objectName = "b", objectClass = "B"},
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"}
-        ],
-      links = [
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "z", linkFrom = "b1", linkTo = "c"},
-        Link {linkLabel = "z", linkFrom = "b", linkTo = "c"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "c"}
-        ]
-      })),
-    ('b', ([], ObjectDiagram {
-      objects = [
-        Object {isAnonymous = True, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = False, objectName = "a", objectClass = "A"},
         Object {isAnonymous = False, objectName = "d", objectClass = "D"},
+        Object {isAnonymous = True, objectName = "d1", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "a", objectClass = "A"},
         Object {isAnonymous = False, objectName = "b", objectClass = "B"}
         ],
       links = [
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "z", linkFrom = "b", linkTo = "c"},
-        Link {linkLabel = "z", linkFrom = "b", linkTo = "a"},
-        Link {linkLabel = "x", linkFrom = "a", linkTo = "d"}
+        Link {linkLabel = "y", linkFrom = "d", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "b"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"},
+        Link {linkLabel = "w", linkFrom = "b", linkTo = "a"}
+        ]
+      })),
+    ('b', ([2], ObjectDiagram {
+      objects = [
+        Object {isAnonymous = False, objectName = "c1", objectClass = "C"},
+        Object {isAnonymous = False, objectName = "c", objectClass = "C"},
+        Object {isAnonymous = False, objectName = "d", objectClass = "D"},
+        Object {isAnonymous = True, objectName = "c2", objectClass = "C"}
+        ],
+      links = [
+        Link {linkLabel = "y", linkFrom = "d", linkTo = "c2"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "c1"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "c"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "c2"}
         ]
       })),
     ('c', ([2], ObjectDiagram {
       objects = [
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"},
-        Object {isAnonymous = True, objectName = "a1", objectClass = "A"},
         Object {isAnonymous = False, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = False, objectName = "a", objectClass = "A"}
+        Object {isAnonymous = False, objectName = "d1", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"},
+        Object {isAnonymous = True, objectName = "d", objectClass = "D"}
         ],
       links = [
-        Link {linkLabel = "x", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "a", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "a1", linkTo = "d"}
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "b"},
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "c"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"},
+        Link {linkLabel = "y", linkFrom = "d1", linkTo = "c"}
         ]
       })),
-    ('d', ([2], ObjectDiagram {
+    ('d', ([], ObjectDiagram {
       objects = [
         Object {isAnonymous = False, objectName = "d", objectClass = "D"},
         Object {isAnonymous = False, objectName = "a", objectClass = "A"},
-        Object {isAnonymous = True, objectName = "c", objectClass = "C"},
-        Object {isAnonymous = False, objectName = "c1", objectClass = "C"}
+        Object {isAnonymous = True, objectName = "d1", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"}
         ],
       links = [
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "w", linkFrom = "c1", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "c1", linkTo = "d"}
+        Link {linkLabel = "y", linkFrom = "d1", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d1", linkTo = "b"},
+        Link {linkLabel = "w", linkFrom = "b", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"}
         ]
       })),
     ('e', ([1], ObjectDiagram {
       objects = [
-        Object {isAnonymous = False, objectName = "c", objectClass = "C"},
         Object {isAnonymous = False, objectName = "a", objectClass = "A"},
-        Object {isAnonymous = True, objectName = "d1", objectClass = "D"},
-        Object {isAnonymous = False, objectName = "d", objectClass = "D"}
+        Object {isAnonymous = True, objectName = "d", objectClass = "D"},
+        Object {isAnonymous = False, objectName = "b", objectClass = "B"}
         ],
       links = [
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d1"},
-        Link {linkLabel = "w", linkFrom = "c", linkTo = "d"},
-        Link {linkLabel = "x", linkFrom = "d", linkTo = "a"},
-        Link {linkLabel = "x", linkFrom = "d1", linkTo = "c"}
+        Link {linkLabel = "y", linkFrom = "d", linkTo = "a"},
+        Link {linkLabel = "z", linkFrom = "b", linkTo = "a"},
+        Link {linkLabel = "w", linkFrom = "b", linkTo = "a"},
+        Link {linkLabel = "v", linkFrom = "d", linkTo = "b"}
         ]
       }))
     ],
   showSolution = True,
   taskText = defaultMatchCdOdTaskText 2 5,
-  addText = NoExtraText
+  addTexts = []
   }
 
 classAndNonInheritanceNames :: MatchCdOdInstance -> ([String], [String])
@@ -939,7 +944,7 @@ shuffleNodesAndEdges MatchCdOdInstance {..} = do
     instances = ods,
     showSolution = showSolution,
     taskText = taskText,
-    addText = addText
+    addTexts = addTexts
     }
 
 shuffleInstance
@@ -963,7 +968,7 @@ shuffleInstance MatchCdOdInstance {..} = do
     instances = M.fromAscList ods',
     showSolution = showSolution,
     taskText = taskText,
-    addText = addText
+    addTexts = addTexts
     }
 
 renameInstance
@@ -994,7 +999,7 @@ renameInstance inst@MatchCdOdInstance {..} names' nonInheritances' = do
     instances = ods,
     showSolution = showSolution,
     taskText = taskText,
-    addText = addText
+    addTexts = addTexts
     }
 
 getRandomTask
@@ -1004,6 +1009,7 @@ getRandomTask
 getRandomTask config = do
   let alloyCode = Changes.transform
         (classConfig config)
+        (cdConstraints config)
         (allowedCdMutations config)
         defaultProperties
         (withNonTrivialInheritance config)
@@ -1025,6 +1031,16 @@ getODsFor config (cd:cds) = do
   cds'' <- lift $ mapM validChangeClassDiagram cds'
   [cd1', cd2', cd3] <- mapM shuffleClassAndConnectionOrder cds''
     >>= shuffleCdNames
+  -- This is a hotfix for issue #721, and there might be a better solution.
+  let visibleNames = nubOrd $ mapMaybe relationshipName
+        $ relationships cd1' ++ relationships cd2'
+      referenceOnlyName = any (`notElem` visibleNames)
+        $ mapMaybe relationshipName
+        $ relationships cd3
+  if referenceOnlyName
+  then getODsFor config cds
+  else do
+  -- The hotfix ends here.
   [cd1, cd2] <- shuffleM [cd1', cd2']
   alloyInstances <- lift $ getODInstances config cd1 cd2 cd3 $ length $ classNames cd1
   maybeRandomInstances <- takeRandomInstances (odDistribution config) alloyInstances

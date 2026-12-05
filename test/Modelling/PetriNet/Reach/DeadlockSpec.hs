@@ -3,12 +3,16 @@ module Modelling.PetriNet.Reach.DeadlockSpec where
 import Data.List.NonEmpty                 (toList)
 import Capabilities.Diagrams.IO         ()
 import Capabilities.Graphviz.IO         ()
+import Modelling.Common                 (runWithoutOutput)
 import Modelling.PetriNet.Reach.Deadlock (
   DeadlockConfig (..),
   DeadlockInstance (..),
+  deadlockEvaluation,
   defaultDeadlockConfig,
+  defaultDeadlockInstance,
   generateDeadlock,
   checkDeadlockConfig,
+  verifyDeadlock,
   )
 import Modelling.PetriNet.Reach.Filter (
   shouldDiscardSolutions,
@@ -25,10 +29,15 @@ import Modelling.PetriNet.Reach.Type (
   countFusableTransitionsConsuming,
   countFusableTransitionsProducing,
   noArrowDensityConstraints,
+  placeFromNumber,
+  placesFromOneTo,
   )
 
+import Data.Either.Extra                (fromEither)
 import Data.Maybe                       (isJust)
 import qualified Data.Map                 as M
+import Data.Traversable                 (forM)
+import System.IO.Extra                  (withTempDir)
 import Modelling.PetriNet.Reach.ReachSpec (
   hasMinTransitionLength,
   )
@@ -81,7 +90,7 @@ spec = do
         checkDeadlockConfig config `shouldBe` Nothing
         deadlockInstance <- generateDeadlock config seed
         let net = petriNet deadlockInstance
-            places = [Place 1 .. Place (numPlaces config)]
+            places = placesFromOneTo (numPlaces config)
             incomingArrowsPerPlaceList = map (\p -> countIncomingToPlace p (connections net)) places
         all (\count -> count >= 1 && count <= 2) incomingArrowsPerPlaceList `shouldBe` True
 
@@ -102,7 +111,7 @@ spec = do
         checkDeadlockConfig config `shouldBe` Nothing
         deadlockInstance <- generateDeadlock config seed
         let net = petriNet deadlockInstance
-            places = [Place 1 .. Place (numPlaces config)]
+            places = placesFromOneTo (numPlaces config)
             outgoingArrowsPerPlaceList = map (\p -> countOutgoingFromPlace p (connections net)) places
         all (\count -> count >= 1 && count <= 2) outgoingArrowsPerPlaceList `shouldBe` True
 
@@ -267,7 +276,7 @@ spec = do
 
     it "rejects Bounded capacity" $ do
       let config = defaultDeadlockConfig {
-            capacity = Bounded (M.fromList [(Place 1, 3), (Place 2, 5)])
+            capacity = Bounded (M.fromList [(placeFromNumber 1, 3), (placeFromNumber 2, 5)])
             }
       checkDeadlockConfig config `shouldSatisfy` isJust
 
@@ -403,3 +412,14 @@ spec = do
               }
             }
       checkDeadlockConfig config `shouldBe` Nothing
+
+  describe "defaultDeadlockInstance" $ do
+    it "passes deadlockEvaluation" $ do
+      let sols = fromEither $ shortestSolutions defaultDeadlockInstance
+      results <- withTempDir $ \tempDir ->
+        forM sols $
+          runWithoutOutput . deadlockEvaluation tempDir defaultDeadlockInstance
+      results `shouldSatisfy` all (== Just 1)
+    it "passes verifyDeadlock" $ do
+      result <- runWithoutOutput $ verifyDeadlock defaultDeadlockInstance
+      result `shouldBe` Just ()

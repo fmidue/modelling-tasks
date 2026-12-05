@@ -14,7 +14,6 @@ import Modelling.PetriNet.Types (
   GraphConfig (..),
   )
 
-import Control.OutputCapable.Blocks     (ExtraText (..))
 import Data.GraphViz.Commands           (GraphvizCommand(..))
 
 {-|
@@ -59,7 +58,7 @@ task2023_17 = MathConfig {
     maxInstances = Just 2000,
     timeout = Nothing
     },
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -104,7 +103,7 @@ task2023_18 = MathConfig {
     maxInstances = Just 2000,
     timeout = Nothing
     },
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -132,9 +131,23 @@ total run time on the cluster (not including queuing time): 26:50min
 average CPU usage: 101%
 average max memory usage: 986.73 MB
 Note: 1 student task is rendered faulty on Autotool due to the different graphviz version (manually fixed).
+used in 2025 as: PetriGraphToMathRadioButtonsUnAvailable-Quiz (at the time)
 -}
 task2025_23 :: MathConfig
 task2025_23 = task2024_21
+
+{-|
+points: 0.05
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 12:09min
+total run time on the cluster (not including queuing time): 12:38min
+average CPU usage: 100%
+average max memory usage: 983.64 MB
+used as: PetriGraphToMathFormInputRadioButtonsUnAvailable-Quiz
+-}
+task2025_repeat_28 :: MathConfig
+task2025_repeat_28 = task2025_23
 
 {-|
 points: 0.05
@@ -145,6 +158,20 @@ total run time on the cluster (not including queuing time): 01:51:17h
 average CPU usage: 100%
 average max memory usage: 1255.89 MB
 Note: about 15 student tasks are rendered faulty on Autotool due to the different graphviz version (manually fixed).
+used in 2025 as: PetriGraphToMathRadioButtonsUnAvailable-Quiz (at the time)
 -}
 task2025_24 :: MathConfig
 task2025_24 = task2024_22
+
+{-|
+points: 0.05
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 31:31min
+total run time on the cluster (not including queuing time): 1:51:31h
+average CPU usage: 100%
+average max memory usage: 1004.07 MB
+used as: PetriGraphToMathFormInputRadioButtonsUnAvailable-Quiz
+-}
+task2025_repeat_29 :: MathConfig
+task2025_repeat_29 = task2025_24

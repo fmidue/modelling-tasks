@@ -21,9 +21,12 @@ module Modelling.ActivityDiagram.FindAuxiliaryPetriNodes (
   findAuxiliaryPetriNodesEvaluation,
   findAuxiliaryPetriNodesInitial,
   findAuxiliaryPetriNodesSolution,
+  findAuxiliaryPetriNodesSyntax,
   findAuxiliaryPetriNodesTask,
+  checkFindAuxiliaryPetriNodesInstance,
 ) where
 
+import qualified Modelling.ActivityDiagram.Datatype as Ad (UMLActivityDiagram (nodes))
 import qualified Modelling.PetriNet.Types as Petri (Net (nodes))
 
 import qualified Data.Map as M (
@@ -36,7 +39,7 @@ import qualified Data.Map as M (
 
 import Autolib.Hash                     (Hashable)
 import Autolib.Reader                   (Reader)
-import Autolib.ToDoc                    (ToDoc)
+import Autolib.ToDoc                    (ToDoc, toDoc, render)
 import Capabilities.Alloy               (MonadAlloy, getInstances)
 import Capabilities.PlantUml            (MonadPlantUml)
 import Capabilities.WriteFile           (MonadWriteFile)
@@ -65,15 +68,13 @@ import Modelling.ActivityDiagram.Config (
   defaultAdConfig,
   )
 import Modelling.ActivityDiagram.Instance (parseInstance)
+import Modelling.ActivityDiagram.Isomorphism (isPetriIsomorphic)
 import Modelling.ActivityDiagram.PlantUMLConverter (
   PlantUmlConfig (..),
   defaultPlantUmlConfig,
   drawAdToFile,
   )
 import Modelling.Auxiliary.Common       (getFirstInstance)
-import Modelling.Auxiliary.Output (
-  addPretext,
-  )
 import Modelling.PetriNet.Types (
   checkPetriNodeCount,
   Net (..),
@@ -86,12 +87,12 @@ import Modelling.PetriNet.Types (
   )
 
 import Control.Applicative (Alternative ((<|>)))
-import Control.Monad                    (when)
+import Control.Monad                    (when, unless)
 import Control.Monad.Catch              (MonadThrow)
 import Control.Monad.Trans.Class (lift)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   OutputCapable,
@@ -101,7 +102,6 @@ import Control.OutputCapable.Blocks (
   extra,
   german,
   translate,
-  translations,
   multipleChoice,
   )
 import Control.Monad.Random (
@@ -120,7 +120,7 @@ data FindAuxiliaryPetriNodesInstance = FindAuxiliaryPetriNodesInstance {
   matchingNet :: SimplePetriLike PetriKey,
   plantUMLConf :: PlantUmlConfig,
   showSolution :: Bool,
-  addText :: ExtraText
+  addTexts :: [ExtraText]
 }
   deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
@@ -135,7 +135,7 @@ data FindAuxiliaryPetriNodesConfig = FindAuxiliaryPetriNodesConfig {
   -- | Force presence or absence of new sink transitions for representing finals
   presenceOfSinkTransitionsForFinals :: Maybe Bool,
   printSolution :: Bool,
-  extraText :: ExtraText
+  extraTexts :: [ExtraText]
 }
   deriving (Generic, Read, Reader, Show, ToDoc)
 
@@ -149,7 +149,7 @@ defaultFindAuxiliaryPetriNodesConfig =
     hideBranchConditions = False,
     presenceOfSinkTransitionsForFinals = Nothing,
     printSolution = True,
-    extraText = NoExtraText
+    extraTexts = []
   }
 
 checkFindAuxiliaryPetriNodesConfig :: FindAuxiliaryPetriNodesConfig -> Maybe String
@@ -199,6 +199,13 @@ findAuxiliaryPetriNodesSolution
 findAuxiliaryPetriNodesSolution task =
   findAuxiliaryPetriNodesSolution' $ matchingNet task
 
+checkFindAuxiliaryPetriNodesInstance :: OutputCapable m => FindAuxiliaryPetriNodesInstance -> LangM m
+checkFindAuxiliaryPetriNodesInstance FindAuxiliaryPetriNodesInstance{..} =
+  unless (isPetriIsomorphic (convertToSimple activityDiagram) matchingNet) $
+    refuse $ translate $ do
+      english "The given activity diagram does not match the corresponding Petri net."
+      german "Das gegebene Aktivitätsdiagramm passt nicht zum entsprechenden Petrinetz."
+
 findAuxiliaryPetriNodesSolution'
   :: Net p n
   => p n PetriKey
@@ -236,7 +243,7 @@ an Nicht-Hilfsknoten (Stellen und Transitionen minus Hilfsstellen und Hilfstrans
     translate $ do
       english [i|To do so, state your answer as in the following example:|]
       german [i|Geben Sie dazu Ihre Antwort wie im folgenden Beispiel an:|]
-    code $ show findAuxiliaryPetriNodesInitial
+    code $ render $ toDoc findAuxiliaryPetriNodesInitial
     translate $ do
       english [iii|In this example, the resulting net contains 5 non-auxiliary nodes
 (namely, 10 total nodes minus 2 auxiliary places minus 3 auxiliary transitions), plus
@@ -246,7 +253,7 @@ an Nicht-Hilfsknoten (Stellen und Transitionen minus Hilfsstellen und Hilfstrans
 dazu 2 Hilfsstellen und 3 Hilfstransitionen.|]
     pure ()
 
-  extra $ addText task
+  extra $ addTexts task
 
   pure ()
 
@@ -257,23 +264,45 @@ findAuxiliaryPetriNodesInitial = FindAuxiliaryPetriNodesSolution {
   countOfAuxiliaryTransitions = 3
 }
 
+findAuxiliaryPetriNodesSyntax
+  :: OutputCapable m
+  => Bool
+  -- ^ Whether to do a full check. If False, skips non-negativity checks.
+  -> FindAuxiliaryPetriNodesInstance
+  -> FindAuxiliaryPetriNodesSolution
+  -> LangM m
+findAuxiliaryPetriNodesSyntax fullCheck task sub = do
+  when fullCheck $ do
+    isNonNegative "non-auxiliary nodes" "Nicht-Hilfsknoten" countOfNonAuxiliaryNodes
+    isNonNegative "auxiliary places" "Hilfsstellen" countOfAuxiliaryPlaces
+    isNonNegative "auxiliary transitions" "Hilfstransitionen" countOfAuxiliaryTransitions
+    pure ()
+
+  assertion (countOfNonAuxiliaryNodes sub <= adNodeCount) $ translate $ do
+    english [iii|Stated count of non-auxiliary nodes is not greater than count of elements in the activity diagram?|]
+    german [iii|Angegebene Anzahl von Nicht-Hilfsknoten ist nicht größer als Anzahl von Elementen im Aktivitätsdiagramm?|]
+
+  pure ()
+  where
+    isNonNegative en de field = assertion (field sub >= 0) $ translate $ do
+      english [iii|Stated count of #{en} is not negative?|]
+      german [iii|Angegebene Anzahl von #{de} ist nicht negativ?|]
+    adNodeCount = length $ Ad.nodes $ activityDiagram task
+
 findAuxiliaryPetriNodesEvaluation
   :: OutputCapable m
   => FindAuxiliaryPetriNodesInstance
   -> FindAuxiliaryPetriNodesSolution
   -> Rated m
-findAuxiliaryPetriNodesEvaluation task sub = addPretext $ do
-  let as = translations $ do
-        english "answer parts"
-        german "Teilantworten"
-      sol = findAuxiliaryPetriNodesSolution task
+findAuxiliaryPetriNodesEvaluation task sub = do
+  let sol = findAuxiliaryPetriNodesSolution task
       solution = findAuxiliaryPetriNodesSolutionMap sol
       sub' = M.keys $ findAuxiliaryPetriNodesSolutionMap sub
       maybeSolutionString =
         if showSolution task
-        then Just . (DefiniteArticle,) $ show sol
+        then Just . (DefiniteArticle,) $ render $ toDoc sol
         else Nothing
-  multipleChoice as maybeSolutionString solution sub'
+  multipleChoice Nothing maybeSolutionString solution sub'
 
 findAuxiliaryPetriNodesSolutionMap
   :: FindAuxiliaryPetriNodesSolution
@@ -319,7 +348,7 @@ getFindAuxiliaryPetriNodesTask config@FindAuxiliaryPetriNodesConfig {..} = do
         suppressBranchConditions = hideBranchConditions
       },
     showSolution = printSolution,
-    addText = extraText
+    addTexts = extraTexts
   }
 
 defaultFindAuxiliaryPetriNodesInstance :: FindAuxiliaryPetriNodesInstance
@@ -327,43 +356,32 @@ defaultFindAuxiliaryPetriNodesInstance =
   let ad = UMLActivityDiagram {
     nodes = [
       AdActionNode {label = 1, name = "A"},
-      AdActionNode {label = 2, name = "B"},
-      AdActionNode {label = 3, name = "C"},
+      AdActionNode {label = 2, name = "C"},
+      AdActionNode {label = 3, name = "E"},
       AdActionNode {label = 4, name = "D"},
-      AdObjectNode {label = 5, name = "E"},
-      AdObjectNode {label = 6, name = "F"},
-      AdObjectNode {label = 7, name = "G"},
-      AdObjectNode {label = 8, name = "H"},
-      AdDecisionNode {label = 9},
-      AdDecisionNode {label = 10},
-      AdMergeNode {label = 11},
-      AdMergeNode {label = 12},
-      AdForkNode {label = 13},
-      AdJoinNode {label = 14},
-      AdActivityFinalNode {label = 15},
-      AdFlowFinalNode {label = 16},
-      AdInitialNode {label = 17}
+      AdObjectNode {label = 5, name = "B"},
+      AdDecisionNode {label = 6},
+      AdMergeNode {label = 7},
+      AdForkNode {label = 8},
+      AdJoinNode {label = 9},
+      AdFlowFinalNode {label = 10},
+      AdFlowFinalNode {label = 11},
+      AdInitialNode {label = 12}
     ],
     connections = [
-      AdConnection {from = 1, to = 14, guard = ""},
-      AdConnection {from = 2, to = 11, guard = ""},
-      AdConnection {from = 3, to = 14, guard = ""},
-      AdConnection {from = 4, to = 9, guard = ""},
-      AdConnection {from = 5, to = 11, guard = ""},
-      AdConnection {from = 6, to = 10, guard = ""},
-      AdConnection {from = 7, to = 16, guard = ""},
-      AdConnection {from = 8, to = 4, guard = ""},
-      AdConnection {from = 9, to = 2, guard = "a"},
-      AdConnection {from = 9, to = 5, guard = "b"},
-      AdConnection {from = 10, to = 8, guard = "b"},
-      AdConnection {from = 10, to = 12, guard = "a"},
-      AdConnection {from = 11, to = 15, guard = ""},
-      AdConnection {from = 12, to = 6, guard = ""},
-      AdConnection {from = 13, to = 1, guard = ""},
-      AdConnection {from = 13, to = 3, guard = ""},
-      AdConnection {from = 13, to = 7, guard = ""},
-      AdConnection {from = 14, to = 12, guard = ""},
-      AdConnection {from = 17, to = 13, guard = ""}
+      AdConnection {from = 1, to = 2, guard = ""},
+      AdConnection {from = 2, to = 4, guard = ""},
+      AdConnection {from = 3, to = 6, guard = ""},
+      AdConnection {from = 4, to = 11, guard = ""},
+      AdConnection {from = 5, to = 9, guard = ""},
+      AdConnection {from = 6, to = 7, guard = "b"},
+      AdConnection {from = 6, to = 9, guard = "a"},
+      AdConnection {from = 7, to = 3, guard = ""},
+      AdConnection {from = 8, to = 1, guard = ""},
+      AdConnection {from = 8, to = 5, guard = ""},
+      AdConnection {from = 8, to = 7, guard = ""},
+      AdConnection {from = 9, to = 10, guard = ""},
+      AdConnection {from = 12, to = 8, guard = ""}
     ]
   }
   in FindAuxiliaryPetriNodesInstance {
@@ -371,5 +389,5 @@ defaultFindAuxiliaryPetriNodesInstance =
     matchingNet = convertToSimple ad,
     plantUMLConf = defaultPlantUmlConfig,
     showSolution = True,
-    addText = NoExtraText
+    addTexts = []
   }

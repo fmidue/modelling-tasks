@@ -7,6 +7,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE RecordWildCards #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE TupleSections #-}
 
@@ -44,6 +45,8 @@ import qualified Modelling.CdOd.CdAndChanges.Transform as Changes (
 
 import qualified Autolib.ToDoc                    as ToDoc (text)
 import qualified Data.Bimap                       as BM (fromList)
+import qualified Data.Aeson.Key                   as Key (fromString)
+import qualified Data.Aeson.KeyMap                as KM
 import qualified Data.Map                         as M (
   elems,
   filter,
@@ -81,7 +84,6 @@ import Modelling.Auxiliary.Output (
   uniform,
   )
 import Modelling.Auxiliary.Shuffle.All  (shuffleEverything)
-import Modelling.CdOd.Auxiliary.Util    (alloyInstanceToOd)
 import Modelling.CdOd.CD2Alloy.Transform (
   ExtendsAnd (FieldPlacement),
   LinguisticReuse (ExtendsAnd),
@@ -103,6 +105,7 @@ import Modelling.CdOd.Phrasing (
   phraseRelationship,
   )
 import Modelling.CdOd.RepairCd (
+  StructuralWeakening,
   (.&.),
   checkClassConfigAndChanges,
   illegalStructuralWeakenings,
@@ -118,6 +121,7 @@ import Modelling.CdOd.Types (
   AnyClassDiagram (..),
   AnyRelationship,
   ArticlePreference (..),
+  Cd,
   CdConstraints (..),
   CdDrawSettings (..),
   ClassConfig (..),
@@ -129,7 +133,6 @@ import Modelling.CdOd.Types (
   Relationship (..),
   RelationshipProperties (..),
   allowEverything,
-  anonymiseObjects,
   anyAssociationNames,
   checkCdConstraints,
   checkCdDrawProperties,
@@ -141,7 +144,6 @@ import Modelling.CdOd.Types (
   defaultCdDrawSettings,
   isIllegal,
   maxObjects,
-  relationshipName,
   renameClassesAndRelationships,
   shuffleAnnotatedClassAndConnectionOrder,
   toArticleToUse,
@@ -153,12 +155,12 @@ import Modelling.CdOd.Types (
 import Modelling.Types                  (Change (..))
 
 import Control.Applicative              (Alternative ((<|>)))
-import Control.Monad                    ((>=>), forM, join, when)
+import Control.Monad                    (when)
 import Control.Monad.Catch              (MonadCatch, MonadThrow)
-import Control.Monad.Except             (runExceptT)
+import Control.Monad.Extra              (allM)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   Language (English, German),
@@ -193,11 +195,13 @@ import Control.Monad.Random
   (MonadRandom, RandT, RandomGen, evalRandT, mkStdGen)
 import Control.Monad.Trans.Class        (MonadTrans (lift))
 import Control.Monad.Trans.State        (put)
+import Data.Aeson                       (Value (Null, Object), toJSON)
 import Data.Aeson.TH                    (Options (..), defaultOptions, deriveJSON)
+import Data.Aeson.Types                 (parseEither)
 import Data.Bifunctor                   (second)
 import Data.ByteString.UTF8             (fromString, toString)
 import Data.Containers.ListUtils        (nubOrd)
-import Data.Either.Extra                (eitherToMaybe, fromEither)
+import Data.Either.Extra                (fromEither)
 import Data.List (
   (\\),
   delete,
@@ -205,13 +209,20 @@ import Data.List (
   singleton,
   sortOn,
   )
+import Data.List.Extra                  (notNull)
 import Data.Map                         (Map)
-import Data.Maybe                       (catMaybes, listToMaybe, mapMaybe)
+import Data.Maybe                       (catMaybes)
 import Data.Ratio                       ((%))
 import Data.Set                         (Set)
 import Data.String.Interpolate          (i, iii)
-import Data.Yaml                        (decodeEither', encode)
+import Data.Yaml                        (
+  FromJSON (..),
+  ParseException,
+  decodeEither',
+  encode,
+  )
 import GHC.Generics                     (Generic)
+import Language.Alloy.Call              (AlloyInstance)
 import System.Random.Shuffle            (shuffleM)
 import Text.Parsec                      (parserFail, parserReturn)
 import Text.ParserCombinators.Parsec    (Parser, anyToken, many)
@@ -222,6 +233,16 @@ data NameCdErrorAnswer = NameCdErrorAnswer {
   } deriving (Generic, Read, Show)
 
 $(deriveJSON defaultOptions {fieldLabelModifier = upperToDash} ''NameCdErrorAnswer)
+
+ensureDueToForNameCdErrorAnswer :: Value -> Value
+ensureDueToForNameCdErrorAnswer = \case
+  Object objectValue ->
+    let dueToKey = Key.fromString $ upperToDash "dueTo"
+        defaultDueToValue = toJSON ([] :: [Int])
+    in if maybe True (== Null) $ KM.lookup dueToKey objectValue
+      then Object $ KM.insert dueToKey defaultDueToValue objectValue
+      else Object objectValue
+  value -> value
 
 instance Reader NameCdErrorAnswer where
   atomic_readerPrec = const parseNameCdErrorAnswer
@@ -267,7 +288,7 @@ data NameCdErrorConfig = NameCdErrorConfig {
   reasonsPerInstance          :: NumberOfReasons,
   timeout                     :: Maybe Int,
   useNames                    :: Bool,
-  extraText                   :: ExtraText
+  extraTexts                  :: [ExtraText]
   } deriving (Generic, Read, Reader, Show, ToDoc)
 
 defaultNameCdErrorConfig :: NameCdErrorConfig
@@ -277,7 +298,9 @@ defaultNameCdErrorConfig = NameCdErrorConfig {
     selfInheritances = False
     },
   articleToUse = UseDefiniteArticleWherePossible,
-  cdConstraints = defaultCdConstraints,
+  cdConstraints = defaultCdConstraints {
+    preventWholePartCycles = False
+    },
   classConfig = ClassConfig {
     classLimits = (4, 4),
     aggregationLimits = (1, Just 1),
@@ -304,7 +327,7 @@ defaultNameCdErrorConfig = NameCdErrorConfig {
     },
   timeout = Nothing,
   useNames = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 checkNameCdErrorConfig :: NameCdErrorConfig -> Maybe String
@@ -352,7 +375,7 @@ checkNameCdErrorConfig NameCdErrorConfig {..}
       |]
   | otherwise
   = checkClassConfigAndChanges classConfig allowedProperties
-  <|> checkCdConstraints allowedProperties cdConstraints
+  <|> checkCdConstraints classConfig allowedProperties cdConstraints
   <|> checkObjectProperties objectProperties
   <|> checkClassConfigAndObjectProperties classConfig objectProperties
   <|> checkCdDrawSettings drawSettings
@@ -391,18 +414,6 @@ data NameCdErrorTaskTextElement =
   ReasonsList |
   RelationshipsList
   deriving (Bounded, Data, Enum, Eq, Generic, Hashable, Ord, Read, Reader, Show, ToDoc)
-
-toTaskText
-  :: (MonadCache m, MonadDiagrams m, MonadGraphviz m, OutputCapable m)
-  => Bool
-  -> FilePath
-  -> NameCdErrorInstance
-  -> LangM m
-toTaskText showInputHelp path task = do
-  specialToOutputCapable (toTaskSpecificText path task) (taskText task)
-  when showInputHelp $
-    toOutputCapable inputHelpText
-  pure ()
 
 toTaskSpecificText
   :: (MonadCache m, MonadDiagrams m, MonadGraphviz m, OutputCapable m)
@@ -451,7 +462,7 @@ data NameCdErrorInstance = NameCdErrorInstance {
   errorReasons                :: !(Map Char (Bool, Reason)),
   showSolution                :: Bool,
   taskText                    :: !NameCdErrorTaskText,
-  addText                     :: ExtraText
+  addTexts                    :: [ExtraText]
   } deriving (Data, Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
 relevantRelationships
@@ -518,9 +529,6 @@ checkNameCdErrorInstance withRelationshipChoices NameCdErrorInstance {..}
       . filter isRelevant
       $ annotatedRelationships classDiagram
 
-defaultNameCdErrorTaskText :: NameCdErrorTaskText
-defaultNameCdErrorTaskText = nameCdErrorTaskText True
-
 nameCdErrorTaskText :: Bool -> NameCdErrorTaskText
 nameCdErrorTaskText withRelationshipChoices = concat [
  [
@@ -550,7 +558,7 @@ nameCdErrorTaskText withRelationshipChoices = concat [
       |],
   Paragraph $ singleton $ Translated $ translations $ do
     english [i|Reasons available to choose from are:|]
-    german [i|Gründe, die hierfür zur Auswahl stehen, sind:|],
+    german [i|Gründe, die zur Auswahl stehen, sind:|],
   Paragraph $ singleton $ Translated $ translations $ do
     english [i|The class diagram ...|]
     german [i|Das Klassendiagramm ...|],
@@ -602,14 +610,17 @@ inputHelpText = [
 nameCdErrorTask
   :: (MonadCache m, MonadDiagrams m, MonadGraphviz m, OutputCapable m)
   => Bool
+  -> Bool
   -> FilePath
   -> NameCdErrorInstance
   -> LangM m
-nameCdErrorTask showInputHelp path task = do
-  toTaskText showInputHelp path task
-  simplifiedInformation False
-  hoveringInformation False
-  extra $ addText task
+nameCdErrorTask collapseHints showInputHelp path task = do
+  specialToOutputCapable (toTaskSpecificText path task) (taskText task)
+  when showInputHelp $
+    toOutputCapable inputHelpText
+  simplifiedInformation collapseHints
+  hoveringInformation collapseHints
+  extra $ addTexts task
   pure ()
 
 dueTo1 :: Int
@@ -630,9 +641,12 @@ showNameCdErrorAnswer = toString . encode
 parseNameCdErrorAnswer :: Parser NameCdErrorAnswer
 parseNameCdErrorAnswer = do
   xs <- many anyToken
-  case decodeEither' $ fromString xs of
+  case decodeEither' (fromString xs) :: Either ParseException Value of
     Left e -> parserFail $ show e
-    Right r -> parserReturn r
+    Right value ->
+      case parseEither parseJSON $ ensureDueToForNameCdErrorAnswer value of
+        Left e -> parserFail e
+        Right r -> parserReturn r
 
 nameCdErrorSyntax
   :: OutputCapable m
@@ -641,13 +655,20 @@ nameCdErrorSyntax
   -> LangM m
 nameCdErrorSyntax inst x = do
   paragraph $ translate $ do
-    english "Feedback on chosen reason:"
-    german "Hinweis zum gewählten Grund:"
+    english "Regarding the chosen reason:"
+    german "Hinsichtlich des gewählten Grundes:"
   singleChoiceSyntax False (M.keys $ errorReasons inst) $ reason x
-  paragraph $ translate $ do
-    english "Feedback on chosen relationships:"
-    german "Hinweis zu gewählten Beziehungen:"
-  multipleChoiceSyntax False (map fst $ relevantRelationships inst) (dueTo x)
+  if null (dueTo x)
+    then
+      paragraph $ translate $ do
+        english "No relationships chosen."
+        german "Keine Beziehungen gewählt."
+    else do
+      paragraph $ translate $ do
+        english "Regarding the chosen relationships:"
+        german "Hinsichtlich der gewählten Beziehungen:"
+      multipleChoiceSyntax False (map fst $ relevantRelationships inst) (dueTo x)
+      pure ()
   pure ()
 
 {-| Grading is done the following way:
@@ -659,15 +680,15 @@ nameCdErrorEvaluation
   :: (
     Alternative m,
     MonadCache m,
-    MonadDiagrams m,
-    MonadGraphviz m,
+    -- MonadDiagrams m,
+    -- MonadGraphviz m,
     OutputCapable m
     )
   => FilePath
   -> NameCdErrorInstance
   -> NameCdErrorAnswer
   -> Rated m
-nameCdErrorEvaluation path inst@NameCdErrorInstance {..} x = addPretext $ do
+nameCdErrorEvaluation _path inst@NameCdErrorInstance {..} x = addPretext $ do
   let reasonTranslation = M.fromAscList [
         (English, "reason"),
         (German, "Grund")
@@ -681,62 +702,57 @@ nameCdErrorEvaluation path inst@NameCdErrorInstance {..} x = addPretext $ do
         $ map (second (contributingToProblem . annotation))
         relevant
       correctAnswer
-        | showSolution = Just . (DefiniteArticle,)
+        | showSolution = Just . (True,DefiniteArticle,)
           $ toString $ encode $ nameCdErrorSolution inst
         | otherwise = Nothing
   recoverWith 0 (
     singleChoice reasonTranslation Nothing solutionReason (reason x)
       $>> multipleChoice
-        dueToTranslation
+        (Just dueToTranslation)
         Nothing
         solutionDueTo
         (dueTo x)
     )
-    $>>= \points -> do
-      paragraph $ translate $ classDiagramDescription points
-      paragraph $ image $=<< cacheCd cdDrawSettings mempty Nothing changedCd path
-      pure ()
-    $>> printSolutionAndAssert True correctAnswer $ fromEither points
+    $>>= \points ->
+    -- TODO: feedback temporarily dropped,
+    -- should be added back in later, guarded by a config option
+    --  unless (points == Right 1 || null (dueTo x) || all not solutionDueTo) (do
+    --   paragraph $ translate classDiagramDescription
+    --   paragraph $ image $=<< cacheCd cdDrawSettings mempty Nothing changedCd path
+    --   pure ()
+    --  )
+    -- $>>
+    printSolutionAndAssert correctAnswer $ fromEither points
   where
     relevant = relevantRelationships inst
-    changedCd = unannotateCd $ classDiagram {
-      annotatedRelationships = annotatedRelationships classDiagram
-        \\ map snd chosenRelevant
-      }
-    chosenRelevant = filter ((`elem` nubOrd (dueTo x)) . fst) relevant
-    classDiagramDescription points
-      | points == Right 1 = do
-        english [iii|
-          If all relationships you correctly gave as constituting the problem
-          would be removed, the following valid class diagram would result:
-          |]
-        german [iii|
-          Wenn alle von Ihnen korrekterweise als das Problem ausmachend angegebenen
-          Beziehungen entfernt würden,
-          würde das folgende gültige Klassendiagramm entstehen:
-          |]
-      | any (contributingToProblem . annotation . snd) chosenRelevant = do
-        english [iii|
-          Nevertheless, the removal of all relationships you gave as
-          contributing to the problem results in resolving the invalidity
-          as the class diagram would then look like this:
-          |]
-        german [iii|
-          Dennoch behebt das Entfernen aller von Ihnen als zum Problem beitragend
-          angegebenen Beziehungen die Ungültigkeit,
-          da das Klassendiagramm dann so aussehen würde:
-          |]
-      | otherwise = do
-        english [iii|
-          The removal of all relationships you gave as contributing to the problem
-          still does not resolve the underlying issue
-          as the class diagram would then look like this and still be invalid:
-          |]
-        german [iii|
-          Das Entfernen aller von Ihnen als zum Problem beitragend angegebenen
-          Beziehungen behebt das vorliegende Problem nicht,
-          da das Klassendiagramm dann so aussehen würde und immer noch ungültig wäre:
-          |]
+    -- changedCd = unannotateCd $ classDiagram {
+    --   annotatedRelationships = annotatedRelationships classDiagram
+    --     \\ map snd chosenRelevant
+    --   }
+    -- chosenRelevant = filter ((`elem` nubOrd (dueTo x)) . fst) relevant
+    -- classDiagramDescription
+    --   | any (contributingToProblem . annotation . snd) chosenRelevant = do
+    --     english [iii|
+    --       Nevertheless, the removal of all relationships you gave as
+    --       contributing to the problem results in resolving the invalidity
+    --       as the class diagram would then look like this:
+    --       |]
+    --     german [iii|
+    --       Dennoch behebt das Entfernen aller von Ihnen als zum Problem beitragend
+    --       angegebenen Beziehungen die Ungültigkeit,
+    --       da das Klassendiagramm dann so aussehen würde:
+    --       |]
+    --   | otherwise = do
+    --     english [iii|
+    --       The removal of all relationships you gave as contributing to the problem
+    --       still does not resolve the underlying issue
+    --       as the class diagram would then look like this and still be invalid:
+    --       |]
+    --     german [iii|
+    --       Das Entfernen aller von Ihnen als zum Problem beitragend angegebenen
+    --       Beziehungen behebt das vorliegende Problem nicht,
+    --       da das Klassendiagramm dann so aussehen würde und immer noch ungültig wäre:
+    --       |]
 
 nameCdErrorSolution :: NameCdErrorInstance -> NameCdErrorAnswer
 nameCdErrorSolution x = NameCdErrorAnswer {
@@ -773,7 +789,7 @@ instance RandomiseLayout NameCdErrorInstance where
       errorReasons = errorReasons,
       showSolution = showSolution,
       taskText = taskText,
-      addText = addText
+      addTexts = addTexts
       }
 
 shuffleInstance :: MonadRandom m => NameCdErrorInstance -> m NameCdErrorInstance
@@ -795,7 +811,7 @@ shuffleInstance NameCdErrorInstance {..} = do
     errorReasons = rs,
     showSolution = showSolution,
     taskText = taskText,
-    addText = addText
+    addTexts = addTexts
     }
   where
     updatePriority x (priorities, ys) = case x of
@@ -826,24 +842,27 @@ renameInstance inst@NameCdErrorInstance {..} names' nonInheritances' = do
     errorReasons = errorReasons,
     showSolution = showSolution,
     taskText = taskText,
-    addText = addText
+    addTexts = addTexts
     }
 
 nameCdErrorGenerate
   :: (MonadAlloy m, MonadCatch m)
-  => NameCdErrorConfig
+  => Bool
+  -- ^ If 'False', omit the numbered relationships list from generated task text.
+  -> NameCdErrorConfig
   -> Int
   -> Int
   -> m NameCdErrorInstance
-nameCdErrorGenerate config segment seed = do
+nameCdErrorGenerate withRelationshipChoices config segment seed = do
   let g = mkStdGen $ (segment +) $ 4 * seed
-  flip evalRandT g $ generateAndRandomise config
+  flip evalRandT g $ generateAndRandomise withRelationshipChoices config
 
 generateAndRandomise
   :: (MonadAlloy m, MonadCatch m, RandomGen g)
-  => NameCdErrorConfig
+  => Bool
+  -> NameCdErrorConfig
   -> RandT g m NameCdErrorInstance
-generateAndRandomise config@NameCdErrorConfig {..} = do
+generateAndRandomise withRelationshipChoices config@NameCdErrorConfig {..} = do
   (cd, reason, rs) <- nameCdError config
   reasons <- shuffleM possibleReasons
   let (custom, predefined) = partition isCustom $ delete (PreDefined reason) reasons
@@ -867,8 +886,8 @@ generateAndRandomise config@NameCdErrorConfig {..} = do
       $ (True, PreDefined reason)
       : map (False,) chosenReasons,
     showSolution = printSolution,
-    taskText = defaultNameCdErrorTaskText,
-    addText = extraText
+    taskText = nameCdErrorTaskText withRelationshipChoices,
+    addTexts = extraTexts
     }
   where
     relevanceFor xs n x = Annotation {
@@ -881,7 +900,7 @@ generateAndRandomise config@NameCdErrorConfig {..} = do
       }
 
 nameCdError
-  :: (MonadAlloy m, MonadCatch m, RandomGen g)
+  :: forall m g. (MonadAlloy m, MonadCatch m, RandomGen g)
   => NameCdErrorConfig
   -> RandT g m (AnyCd, Property, [AnyRelationship String String])
 nameCdError NameCdErrorConfig {..}  = do
@@ -891,6 +910,7 @@ nameCdError NameCdErrorConfig {..}  = do
     ]
   getInstanceWithStructuralWeakenings structuralWeakenings
   where
+    getFixWith :: Maybe AnyCd -> RelationshipProperties -> String
     getFixWith cd properties = Changes.transformGetNextFix
       cd
       classConfig
@@ -898,6 +918,9 @@ nameCdError NameCdErrorConfig {..}  = do
       properties
       allowedProperties
       useNames
+    getInstanceWithStructuralWeakenings
+      :: [(StructuralWeakening, StructuralWeakening)]
+      -> RandT g m (AnyCd, Property, [AnyRelationship String String])
     getInstanceWithStructuralWeakenings [] =
       error "there seems to be no instance for the provided configuration"
     getInstanceWithStructuralWeakenings ((e0, l0) : chs) = do
@@ -906,6 +929,11 @@ nameCdError NameCdErrorConfig {..}  = do
       instances <- lift $ getInstances maxInstances timeout alloyCode
       randomInstances <- shuffleM instances
       getInstanceWithODs chs p randomInstances
+    getInstanceWithODs
+      :: [(StructuralWeakening, StructuralWeakening)]
+      -> RelationshipProperties
+      -> [AlloyInstance]
+      -> RandT g m (AnyCd, Property, [AnyRelationship String String])
     getInstanceWithODs chs _ [] = getInstanceWithStructuralWeakenings chs
     getInstanceWithODs chs p (randomInstance:randomInstances) = do
       cdInstance <- lift
@@ -922,10 +950,11 @@ nameCdError NameCdErrorConfig {..}  = do
       correctInstance <- lift $ mapM fromInstanceWithPredefinedNames instances
       let allChs = concatMap instanceChangesAndCds correctInstance
           cd2 = instanceClassDiagram $ head correctInstance
-      possibleRemoves <- do
-        validCds <- lift $ mapM (toValidCd . changeClassDiagram) allChs
-        mapM_ getOD validCds
-        return $ traverse (remove . relationshipChange) allChs
+      possibleRemoves <- lift $ do
+        validCds <- mapM (toValidCd . changeClassDiagram) allChs
+        allHaveOd <- allM hasOD validCds
+        -- as soon as one of the changes does not involve a removal, result also becomes Nothing
+        return $ if allHaveOd then traverse (remove . relationshipChange) allChs else Nothing
       case possibleRemoves of
         Nothing -> getInstanceWithODs chs p randomInstances
         Just removes ->
@@ -934,8 +963,9 @@ nameCdError NameCdErrorConfig {..}  = do
           in case S.toList fixes of
             [problem] -> return (cd2, problem, removes)
             _ -> error "error in task type: property fix is not unique"
-    getOD cd = do
-      let maxNumberOfObjects = maxObjects $ snd $ classLimits classConfig
+    hasOD :: Cd -> m Bool
+    hasOD cd = do
+      let maxNumberOfObjects = maxObjects $ 2 * snd (classLimits classConfig)
           parts = transform
             (ExtendsAnd FieldPlacement)
             cd
@@ -951,13 +981,7 @@ nameCdError NameCdErrorConfig {..}  = do
             (length $ classNames cd)
             maxNumberOfObjects
             (relationships cd)
-          possibleLinkNames = mapMaybe relationshipName $ relationships cd
-      od <- listToMaybe
-        <$> lift (getInstances (Just 1) timeout (combineParts parts ++ command))
-      od' <- fmap join $ lift $ forM od
-        $ runExceptT . alloyInstanceToOd (Just $ classNames cd) possibleLinkNames
-        >=> return . eitherToMaybe
-      mapM (anonymiseObjects (anonymousObjectProportion objectProperties)) od'
+      notNull <$> getInstances (Just 1) timeout (combineParts parts ++ command)
 
 translateProperty :: Bool -> Property -> Map Language String
 translateProperty True x = translatePropertyWithDirections x
@@ -1046,26 +1070,12 @@ defaultNameCdErrorInstance = NameCdErrorInstance {
     annotatedClasses = ["C", "B", "D", "A"],
     annotatedRelationships = [
       Annotation {
-        annotated = Right Association {
-          associationName = "w",
-          associationFrom =
-            LimitedLinking {linking = "A", limits = (1, Just 2)},
-          associationTo =
-            LimitedLinking {linking = "B", limits = (2, Nothing)}
-          },
-        annotation = Relevant {
-          contributingToProblem = False,
-          listingPriority = 3,
-          referenceUsing = DefiniteArticle
-          }
-        },
-      Annotation {
         annotated = Right Composition {
-          compositionName = "x",
+          compositionName = "y",
           compositionPart =
-            LimitedLinking {linking = "B", limits = (1, Just 1)},
+            LimitedLinking {linking = "B", limits = (0, Nothing)},
           compositionWhole =
-            LimitedLinking {linking = "D", limits = (1, Just 2)}
+            LimitedLinking {linking = "A", limits = (1, Just 2)}
           },
         annotation = Relevant {
           contributingToProblem = True,
@@ -1075,15 +1085,15 @@ defaultNameCdErrorInstance = NameCdErrorInstance {
         },
       Annotation {
         annotated = Right Aggregation {
-          aggregationName = "y",
+          aggregationName = "x",
           aggregationPart =
-            LimitedLinking {linking = "A", limits = (2, Just 2)},
+            LimitedLinking {linking = "B", limits = (0, Nothing)},
           aggregationWhole =
-            LimitedLinking {linking = "C", limits = (1, Nothing)}
+            LimitedLinking {linking = "D", limits = (1, Nothing)}
           },
         annotation = Relevant {
           contributingToProblem = False,
-          listingPriority = 1,
+          listingPriority = 3,
           referenceUsing = DefiniteArticle
           }
         },
@@ -1093,11 +1103,11 @@ defaultNameCdErrorInstance = NameCdErrorInstance {
           compositionPart =
             LimitedLinking {linking = "C", limits = (2, Nothing)},
           compositionWhole =
-            LimitedLinking {linking = "B", limits = (1, Just 1)}
+            LimitedLinking {linking = "A", limits = (0, Just 1)}
           },
         annotation = Relevant {
           contributingToProblem = False,
-          listingPriority = 4,
+          listingPriority = 1,
           referenceUsing = DefiniteArticle
           }
         }
@@ -1117,6 +1127,6 @@ defaultNameCdErrorInstance = NameCdErrorInstance {
     ('k', (False, PreDefined ReverseRelationships))
     ],
   showSolution = True,
-  taskText = defaultNameCdErrorTaskText,
-  addText = NoExtraText
+  taskText = nameCdErrorTaskText True,
+  addTexts = []
   }

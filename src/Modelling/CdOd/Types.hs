@@ -256,7 +256,8 @@ The basic mutation operations.
 data RelationshipMutation
   = ChangeKind
   | ChangeLimit
-  | Flip
+  | FlipInheritance
+  | FlipNonInheritance
   deriving (Bounded, Enum, Eq, Generic, Ord, Read, Reader, Show, ToDoc)
 
 deriveEnumerable ''RelationshipMutation
@@ -818,28 +819,99 @@ checkClassConfig c@ClassConfig {..}
 {-|
 Additional structural constraints that should be applied to all class diagrams.
 -}
-newtype CdConstraints
+data CdConstraints
   = CdConstraints {
-    anyCompositionCyclesInvolveInheritances :: Maybe Bool
+    anyCompositionCyclesInvolveInheritances :: Maybe Bool,
     -- ^ if composition cycles have to contain inheritances (@Just True@),
     -- must not contain inheritances (@Just False@),
     -- or could contain inheritances (@Nothing@)
+    preventWholePartCycles :: Bool,
+    -- ^ if there must not be any cycle formed by
+    -- aggregations and/or compositions,
+    -- possibly via inheritances in between
+    preventIsolatedClasses :: Bool,
+    -- ^ if every class has to take part in at least one relationship
+    -- to another class
+    onlyCommonMultiplicities :: Maybe Bool
+    -- ^ if all valid multiplicities have to be common ones
+    -- (i.e. @0..1@, @1@, @0..*@, or @1..*@) (@Just True@),
+    -- at least one valid multiplicity has to be an uncommon one
+    -- (i.e. involving @2@) (@Just False@),
+    -- or any multiplicities could appear (@Nothing@);
+    -- invalid multiplicities are not affected
     } deriving (Eq, Generic, Read, Reader, Show, ToDoc)
 
 defaultCdConstraints :: CdConstraints
-defaultCdConstraints = CdConstraints {
-  anyCompositionCyclesInvolveInheritances = Nothing
+defaultCdConstraints = CdConstraints
+  { anyCompositionCyclesInvolveInheritances = Nothing
+  , preventWholePartCycles = True
+  , preventIsolatedClasses = True
+  , onlyCommonMultiplicities = Nothing
   }
 
-checkCdConstraints :: AllowedProperties -> CdConstraints -> Maybe String
-checkCdConstraints AllowedProperties {..} CdConstraints {..}
+checkCdConstraints
+  :: ClassConfig
+  -> AllowedProperties
+  -> CdConstraints
+  -> Maybe String
+checkCdConstraints ClassConfig {..} AllowedProperties {..} CdConstraints {..}
   | not compositionCycles, isJust anyCompositionCyclesInvolveInheritances
   = Just [iii|
     Setting anyCompositionCyclesInvolveInheritances to True or False
     makes no sense when composition cycles are not allowed.
     |]
+  | anyCompositionCyclesInvolveInheritances == Just True, noneAllowed inheritanceLimits
+  = Just [iii|
+    Setting anyCompositionCyclesInvolveInheritances to True
+    requires inheritances to be allowed.
+    |]
+  | anyCompositionCyclesInvolveInheritances == Just False
+  , not selfRelationships, not reverseRelationships
+  , maybe False (< 3) $ snd compositionLimits
+  = Just [iii|
+    Setting anyCompositionCyclesInvolveInheritances to False
+    requires at least three compositions to be allowed
+    unless self or reverse relationships are allowed.
+    |]
+  | preventWholePartCycles, compositionCycles
+  = Just [iii|
+    Setting preventWholePartCycles to True
+    makes no sense when composition cycles are allowed.
+    |]
+  | preventWholePartCycles
+  , selfRelationships || reverseRelationships
+  , noneAllowed associationLimits
+  = Just [iii|
+    Setting preventWholePartCycles to True
+    requires associations to be allowed
+    when self or reverse relationships are allowed.
+    |]
+  | preventIsolatedClasses
+  , maybe False (< (snd classLimits + 1) `div` 2) $ snd relationshipLimits
+  = Just [iii|
+    Setting preventIsolatedClasses to True
+    requires the maximum number of relationships
+    to be at least half the maximum number of classes,
+    as otherwise the maximum number of classes could never be reached.
+    |]
+  | preventIsolatedClasses
+  , fst relationshipLimits < (fst classLimits + 1) `div` 2
+  = Just [iii|
+    Setting preventIsolatedClasses to True
+    requires the minimum number of relationships
+    to be at least half the minimum number of classes,
+    as otherwise the minimum number of relationships would never be enough.
+    |]
+  | onlyCommonMultiplicities == Just False
+  , all noneAllowed [aggregationLimits, associationLimits, compositionLimits]
+  = Just [iii|
+    Setting onlyCommonMultiplicities to False
+    requires aggregations, associations, or compositions to be allowed.
+    |]
   | otherwise
   = Nothing
+  where
+    noneAllowed = (== Just 0) . snd
 
 checkRange
   :: (Num n, Ord n, Show b, Show n)
@@ -929,10 +1001,10 @@ checkCdDrawProperties :: CdDrawSettings -> AllowedProperties -> Maybe String
 checkCdDrawProperties CdDrawSettings {..} AllowedProperties {..}
   | doubleRelationships && not printNames
   = Just [iii|
-    'doubleRelationships' can only be enabled,
-    if relationship names are printed.
+    'doubleRelationships' cannot be enabled
+    if relationship names are not printed.
     Otherwise this constellation might be determined as illegal
-    (as they could have the same name).
+    (as they could be imagined to have the same name).
     |]
   | otherwise
   = Nothing

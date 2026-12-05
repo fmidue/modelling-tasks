@@ -17,7 +17,6 @@ import Modelling.CdOd.Types (
   RelationshipMutation (..),
   )
 
-import Control.OutputCapable.Blocks     (ExtraText (..))
 import Data.Ratio                       ((%))
 
 {-|
@@ -32,7 +31,8 @@ task2023_07 = RepairCdConfig {
     RemoveRelationship,
     MutateRelationship ChangeKind,
     MutateRelationship ChangeLimit,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = False,
@@ -48,7 +48,10 @@ task2023_07 = RepairCdConfig {
     },
   articleToUse = UseDefiniteArticleWherePossible,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -79,7 +82,7 @@ task2023_07 = RepairCdConfig {
   printSolution = True,
   timeout = Nothing,
   useNames = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -93,7 +96,8 @@ task2023_08 = RepairCdConfig {
     RemoveRelationship,
     MutateRelationship ChangeKind,
     MutateRelationship ChangeLimit,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = True,
@@ -109,7 +113,10 @@ task2023_08 = RepairCdConfig {
     },
   articleToUse = UseDefiniteArticleWherePossible,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Just True
+    anyCompositionCyclesInvolveInheritances = Just True,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -140,7 +147,7 @@ task2023_08 = RepairCdConfig {
   printSolution = True,
   timeout = Nothing,
   useNames = False,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -153,7 +160,8 @@ task2024_12 = RepairCdConfig {
   allowedCdMutations = [
     AddRelationship,
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = False,
@@ -169,7 +177,10 @@ task2024_12 = RepairCdConfig {
     },
   articleToUse = UseDefiniteArticleWherePossible,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -200,7 +211,7 @@ task2024_12 = RepairCdConfig {
   printSolution = True,
   timeout = Nothing,
   useNames = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -212,7 +223,8 @@ task2024_13 :: RepairCdConfig
 task2024_13 = RepairCdConfig {
   allowedCdMutations = [
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = True,
@@ -228,7 +240,10 @@ task2024_13 = RepairCdConfig {
     },
   articleToUse = UseDefiniteArticleWherePossible,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Just False
+    anyCompositionCyclesInvolveInheritances = Just False,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -259,7 +274,7 @@ task2024_13 = RepairCdConfig {
   printSolution = True,
   timeout = Nothing,
   useNames = False,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
@@ -272,7 +287,8 @@ task2024_55 = RepairCdConfig {
   allowedCdMutations = [
     AddRelationship,
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = False,
@@ -288,7 +304,10 @@ task2024_55 = RepairCdConfig {
     },
   articleToUse = UseDefiniteArticleWherePossible,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -319,18 +338,26 @@ task2024_55 = RepairCdConfig {
   printSolution = True,
   timeout = Nothing,
   useNames = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
 points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:48:30h
+total run time on the cluster (not including queuing time): 3:12:47h
+average CPU usage: 212.11%
+average memory usage: 1935.99 MB
+used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
 -}
-task2025_10 :: RepairCdConfig
-task2025_10 = RepairCdConfig {
+task2025_repeat_12 :: RepairCdConfig
+task2025_repeat_12 = RepairCdConfig {
   allowedCdMutations = [
     AddRelationship,
     MutateRelationship ChangeKind,
-    MutateRelationship Flip
+    MutateRelationship FlipInheritance,
+    MutateRelationship FlipNonInheritance
     ],
   allowedProperties = AllowedProperties {
     compositionCycles = False,
@@ -346,7 +373,10 @@ task2025_10 = RepairCdConfig {
     },
   articleToUse = UseDefiniteArticleWherePossible,
   cdConstraints = CdConstraints {
-    anyCompositionCyclesInvolveInheritances = Nothing
+    anyCompositionCyclesInvolveInheritances = Nothing,
+    preventWholePartCycles = False,
+    preventIsolatedClasses = False,
+    onlyCommonMultiplicities = Nothing
     },
   classConfig = ClassConfig {
     classLimits = (5, 5),
@@ -377,11 +407,18 @@ task2025_10 = RepairCdConfig {
   printSolution = True,
   timeout = Nothing,
   useNames = True,
-  extraText = NoExtraText
+  extraTexts = []
   }
 
 {-|
 points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 53:10min
+total run time on the cluster (not including queuing time): 2:42:00h
+average CPU usage: 157.80%
+average memory usage: 1921.89 MB
+used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
 -}
-task2025_11 :: RepairCdConfig
-task2025_11 = task2024_13
+task2025_repeat_13 :: RepairCdConfig
+task2025_repeat_13 = task2024_13

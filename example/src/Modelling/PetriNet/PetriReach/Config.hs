@@ -40,6 +40,7 @@ task2023_27 = ReachConfig {
   showMinLengthHint = True,
   showTargetNet = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   filterConfig = defaultFilterConfig { absentTransitionsRequirement = 0, forbiddenCycleLengths = [], requireCycleLengthsAny = [] }
   }
 
@@ -75,6 +76,7 @@ task2023_28 = ReachConfig {
   showMinLengthHint = True,
   showTargetNet = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   filterConfig = defaultFilterConfig { forbiddenCycleLengths = [], requireCycleLengthsAny = [] }
   }
 
@@ -122,6 +124,7 @@ task2024_60 = ReachConfig {
   showMinLengthHint = True,
   showTargetNet = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   filterConfig = defaultFilterConfig { absentTransitionsRequirement = 0, forbiddenCycleLengths = [], requireCycleLengthsAny = [] }
   }
 
@@ -133,6 +136,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 1:41min
 average CPU usage: 95.72%
 average memory usage: 342.53 MB
+used in 2025 as: PetriReachDropdownsUnAvailable-Quiz (at the time)
 -}
 task2025_27 :: ReachConfig
 task2025_27 = ReachConfig {
@@ -163,6 +167,7 @@ task2025_27 = ReachConfig {
   showMinLengthHint = True,
   showTargetNet = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   filterConfig = FilterConfig {
     rejectGroupedRepeats = True,
     repetitiveSubsequenceThreshold = Just 4,
@@ -177,6 +182,13 @@ task2025_27 = ReachConfig {
   }
 
 {-|
+points: 0.2
+used as: PetriReachFormInputDropdowns-Quiz
+-}
+task2025_repeat_32 :: ReachConfig
+task2025_repeat_32 = task2025_27
+
+{-|
 points: 0.25
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 50
@@ -184,6 +196,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 1:47min
 average CPU usage: 98.74%
 average memory usage: 374.26 MB
+used in 2025 as: PetriReachDropdownsUnAvailable-Quiz (at the time)
 -}
 task2025_28 :: ReachConfig
 task2025_28 = ReachConfig {
@@ -214,6 +227,7 @@ task2025_28 = ReachConfig {
   showMinLengthHint = True,
   showTargetNet = True,
   showPlaceNamesInNet = False,
+  extraTexts = [],
   filterConfig = FilterConfig {
     rejectGroupedRepeats = True,
     repetitiveSubsequenceThreshold = Just 3,
@@ -228,6 +242,19 @@ task2025_28 = ReachConfig {
   }
 
 {-|
+points: 0.175
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 8.27s
+total run time on the cluster (not including queuing time): 11s
+average CPU usage: 88.64%
+average memory usage: 362.72 MB
+used as: PetriReachFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_33 :: ReachConfig
+task2025_repeat_33 = task2025_28
+
+{-|
 points: 0.1
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 100
@@ -235,6 +262,20 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 12s
 average CPU usage: 81.44%
 average memory usage: 367.35 MB
+used in 2025 as: PetriReachDropdownsUnAvailable-Quiz (at the time)
 -}
 task2025_58 :: ReachConfig
 task2025_58 = task2025_28
+
+{-|
+points: 0.175
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 8.38s
+total run time on the cluster (not including queuing time): 11s
+average CPU usage: 87.73%
+average memory usage: 358.07 MB
+used as: PetriReachFormInputDropdownsUnAvailable-Quiz
+-}
+task2025_repeat_34 :: ReachConfig
+task2025_repeat_34 = task2025_28

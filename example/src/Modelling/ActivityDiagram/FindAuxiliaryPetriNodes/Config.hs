@@ -31,7 +31,7 @@ task2023_41 = FindAuxiliaryPetriNodesConfig {
   hideBranchConditions = True,
   presenceOfSinkTransitionsForFinals = Nothing,
   printSolution = True,
-  extraText = finalNodesAndTransitionsAdvice
+  extraTexts = [finalNodesAndTransitionsAdvice]
   }
 
 {-|
@@ -57,7 +57,7 @@ task2023_42 = FindAuxiliaryPetriNodesConfig {
   hideBranchConditions = True,
   presenceOfSinkTransitionsForFinals = Nothing,
   printSolution = True,
-  extraText = finalNodesAndTransitionsAdvice
+  extraTexts = [finalNodesAndTransitionsAdvice]
   }
 
 {-|
@@ -83,7 +83,7 @@ task2024_47 = FindAuxiliaryPetriNodesConfig {
   hideBranchConditions = True,
   presenceOfSinkTransitionsForFinals = Nothing,
   printSolution = True,
-  extraText = finalNodesAndTransitionsAdvice
+  extraTexts = [finalNodesAndTransitionsAdvice]
   }
 
 {-|
@@ -109,7 +109,7 @@ task2024_48 = FindAuxiliaryPetriNodesConfig {
   hideBranchConditions = True,
   presenceOfSinkTransitionsForFinals = Nothing,
   printSolution = True,
-  extraText = finalNodesAndTransitionsAdvice
+  extraTexts = [finalNodesAndTransitionsAdvice]
   }
 
 {-|
@@ -135,7 +135,7 @@ task2024_72 = FindAuxiliaryPetriNodesConfig {
   hideBranchConditions = True,
   presenceOfSinkTransitionsForFinals = Just False,
   printSolution = True,
-  extraText = finalNodesAndTransitionsAdvice
+  extraTexts = [finalNodesAndTransitionsAdvice]
   }
 
 {-|
@@ -161,7 +161,7 @@ task2024_73 = FindAuxiliaryPetriNodesConfig {
   hideBranchConditions = True,
   presenceOfSinkTransitionsForFinals = Just True,
   printSolution = True,
-  extraText = finalNodesAndTransitionsAdvice
+  extraTexts = [finalNodesAndTransitionsAdvice]
   }
 
 {-|
@@ -172,6 +172,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 6:34min
 average CPU usage: 100.80%
 average memory usage: 1356.30 MB
+used as: FindAuxiliaryPetriNodesUnAvailable-Quiz (at the time)
 -}
 task2025_50 :: FindAuxiliaryPetriNodesConfig
 task2025_50 = FindAuxiliaryPetriNodesConfig {
@@ -191,8 +192,21 @@ task2025_50 = FindAuxiliaryPetriNodesConfig {
     hideBranchConditions = True,
     presenceOfSinkTransitionsForFinals = Nothing,
     printSolution = True,
-    extraText = finalNodesAndTransitionsAdvice
+    extraTexts = [finalNodesAndTransitionsAdvice]
     }
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 6:30min
+total run time on the cluster (not including queuing time): 6:35min
+average CPU usage: 100.15%
+average memory usage: 1291.28 MB
+used as: FindAuxiliaryPetriNodesFormInputMultiFieldUnAvailable-Quiz
+-}
+task2025_repeat_64 :: FindAuxiliaryPetriNodesConfig
+task2025_repeat_64 = task2025_50
 
 {-|
 points: 0.15
@@ -202,6 +216,7 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 12:32min
 average CPU usage: 100.00%
 average memory usage: 1775.43 MB
+used as: FindAuxiliaryPetriNodesUnAvailable-Quiz (at the time)
 -}
 task2025_51 :: FindAuxiliaryPetriNodesConfig
 task2025_51 = FindAuxiliaryPetriNodesConfig {
@@ -221,8 +236,21 @@ task2025_51 = FindAuxiliaryPetriNodesConfig {
     hideBranchConditions = True,
     presenceOfSinkTransitionsForFinals = Nothing,
     printSolution = True,
-    extraText = finalNodesAndTransitionsAdvice
+    extraTexts = [finalNodesAndTransitionsAdvice]
     }
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 12:10min
+total run time on the cluster (not including queuing time): 12:24min
+average CPU usage: 100.00%
+average memory usage: 1720.13 MB
+used as: FindAuxiliaryPetriNodesFormInputMultiFieldUnAvailable-Quiz
+-}
+task2025_repeat_65 :: FindAuxiliaryPetriNodesConfig
+task2025_repeat_65 = task2025_51
 
 {-|
 points: 0.1
@@ -232,6 +260,20 @@ average generation time per instance on the cluster (without considering concurr
 total run time on the cluster (not including queuing time): 6:37min
 average CPU usage: 100.96%
 average memory usage: 1290.99 MB
+used as: FindAuxiliaryPetriNodesUnAvailable-Quiz (at the time)
 -}
 task2025_67 :: FindAuxiliaryPetriNodesConfig
 task2025_67 = task2025_50
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 6:30min
+total run time on the cluster (not including queuing time): 6:38min
+average CPU usage: 100.84%
+average memory usage: 1290.70 MB
+used as: FindAuxiliaryPetriNodesFormInputMultiFieldUnAvailable-Quiz
+-}
+task2025_repeat_66 :: FindAuxiliaryPetriNodesConfig
+task2025_repeat_66 = task2025_50

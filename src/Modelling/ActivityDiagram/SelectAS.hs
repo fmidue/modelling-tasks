@@ -23,7 +23,7 @@ module Modelling.ActivityDiagram.SelectAS (
   defaultSelectASInstance
 ) where
 
-import qualified Data.Map as M (fromList, toList, keys, filter, map)
+import qualified Data.Map as M (elems, fromList, toList, keys, filter, map)
 import qualified Data.Vector as V (fromList)
 
 import Autolib.Hash                     (Hashable)
@@ -49,6 +49,7 @@ import Modelling.ActivityDiagram.Datatype (
   AdConnection (..),
   AdNode (..),
   UMLActivityDiagram (..),
+  isActionNode,
   )
 import Modelling.ActivityDiagram.Instance (parseInstance)
 import Modelling.ActivityDiagram.PlantUMLConverter (
@@ -68,7 +69,7 @@ import Control.Monad.Trans.Class (lift)
 import Control.Monad.Extra (firstJustM)
 import Control.OutputCapable.Blocks (
   ArticleToUse (DefiniteArticle),
-  ExtraText (..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   OutputCapable,
@@ -90,7 +91,8 @@ import Control.Monad.Random (
   mkStdGen
   )
 import Control.Monad.Trans.Maybe (MaybeT(..), runMaybeT)
-import Data.List (permutations, sortBy)
+import Data.Bifunctor (bimap)
+import Data.List (partition, permutations, sortBy)
 import Data.List.Extra (groupOn, nubOrd)
 import Data.Ord (comparing)
 import Data.Map (Map)
@@ -108,7 +110,7 @@ data SelectASInstance = SelectASInstance {
   actionSequences :: Map Int (Bool, [String]),
   drawSettings :: PlantUmlConfig,
   showSolution :: Bool,
-  addText :: ExtraText
+  addTexts :: [ExtraText]
 }
   deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
@@ -121,7 +123,7 @@ data SelectASConfig = SelectASConfig {
   answerLength :: !(Int, Int),
   printSolution :: Bool,
   withActionRepetition :: Bool,
-  extraText :: ExtraText
+  extraTexts :: [ExtraText]
 }
   deriving (Generic, Read, Reader, Show, ToDoc)
 
@@ -141,7 +143,7 @@ defaultSelectASConfig = SelectASConfig {
   answerLength = (5, 6),
   printSolution = True,
   withActionRepetition = False,
-  extraText = NoExtraText
+  extraTexts = []
 }
 
 checkSelectASConfig :: SelectASConfig -> Maybe String
@@ -196,8 +198,19 @@ checkSelectASInstance :: SelectASInstance -> Maybe String
 checkSelectASInstance inst
   | suppressNodeNames (drawSettings inst)
   = Just "'suppressNodeNames' must be set to 'False' for this task type"
+  | not (all (all (`elem` actionNodeNames)) (corrects ++ wrongs))
+  = Just "A sequence contains action names not present in the activity diagram"
+  | not (all isValid corrects)
+  = Just "A correct action sequence is not valid for the given activity diagram"
+  | any isValid wrongs
+  = Just "A wrong action sequence is actually valid for the given activity diagram"
   | otherwise
   = Nothing
+  where
+    (net, actionNameToPetriKey) = netAndMap $ convertToPetriNet $ activityDiagram inst
+    isValid s = validActionSequenceWithPetri s net actionNameToPetriKey
+    (corrects, wrongs) = bimap (map snd) (map snd) $ partition fst $ M.elems $ actionSequences inst
+    actionNodeNames = map name $ filter isActionNode $ nodes $ activityDiagram inst
 
 
 data SelectASSolution = SelectASSolution {
@@ -301,7 +314,7 @@ selectASTask showInputHelp path task = do
   paragraph $ translate $ do
     english "Consider the sequences given here:"
     german "Betrachten Sie die hier gegebenen Folgen:"
-  enumerateM (code . show) $ map (\(n,xs) -> (n, code $ show xs)) mapping
+  enumerateM (text . show) $ map (\(n,xs) -> (n, code $ show xs)) mapping
   paragraph $ do
    translate $ do
     english [i|Which of these sequences is a valid action sequence?
@@ -328,7 +341,7 @@ selectASTask showInputHelp path task = do
         |]
     pure ()
    pure ()
-  extra $ addText task
+  extra $ addTexts task
   pure ()
 
 selectASSolutionToMap
@@ -359,10 +372,10 @@ selectASEvaluation task n = do
         english "action sequence"
         german "Aktionsfolge"
       solMap = actionSequences task
-      (solution, validAS) = head $ M.toList $ M.map snd $ M.filter fst solMap
+      solution = head $ M.keys $ M.filter fst solMap
       solutionString =
         if showSolution task
-        then Just . (DefiniteArticle,) $ show validAS
+        then Just . (DefiniteArticle,) $ show solution
         else Nothing
   singleChoice as solutionString solution n
 
@@ -402,7 +415,7 @@ getSelectASTask config = do
               suppressBranchConditions = hideBranchConditions config
               },
             showSolution = printSolution config,
-            addText = extraText config
+            addTexts = extraTexts config
           }
     ) ad
   case validInstances of
@@ -456,5 +469,5 @@ defaultSelectASInstance = SelectASInstance {
     ],
   drawSettings = defaultPlantUmlConfig,
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
 }

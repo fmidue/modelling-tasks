@@ -35,16 +35,17 @@ on:
       - '.hlint.yaml'
       - '.github/workflows/haskell.yml'
 
-permissions: read-all
+permissions:
+  contents: write
 
 jobs:
   build_and_test:
     strategy:
       matrix:
         # os: [ubuntu-latest, macOS-latest, windows-latest]
-        os: [ubuntu-latest]
+        os: [ubuntu-24.04]
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             apt-get: graphviz texlive-base texlive-latex-base
 
     runs-on: ${{ matrix.os }}
@@ -164,3 +165,18 @@ jobs:
           key: ${{ steps.cache-stack-work-restore.outputs.cache-primary-key }}
         if: >-
           steps.cache-stack-work-restore.outputs.cache-hit != 'true'
+
+      - name: Escape commit message
+        id: escape
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          echo "commit_msg=$(echo "$COMMIT_MSG" | jq -Rs '.|rtrimstr("\n")')" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger Test-Flex
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          event-type: CI-Completed
+          client-payload: '{"sha": "${{ github.sha }}", "message": ${{ steps.escape.outputs.commit_msg }}}'

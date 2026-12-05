@@ -4,6 +4,7 @@ Aeson
 Aggregationen
 Autolib
 Autotool
+Bézier
 Bifoldable
 Bifunctor
 Bitraversable
@@ -50,6 +51,7 @@ Verzweigungsknoten
 Vielfachheit
 WColor
 XNode
+Yesod
 anyclass
 apps
 automorphisms
@@ -82,10 +84,12 @@ foldl
 foldr
 forkagain
 forkend
+formify
 fst
 fusable
 ghci
 github
+glm
 gpt
 graphviz
 hspace
@@ -115,6 +119,7 @@ pagebreak
 parenthesise
 postbreak
 println
+Qwen
 raisebox
 randomisability
 randomisable
@@ -124,6 +129,7 @@ realweltlichen
 refactorings
 scanl
 schrittige
+signorm
 similars
 skolem
 snd
@@ -145,8 +151,10 @@ usepackage
 usetikzlibrary
 utf
 varepsilon
+vcs
 vphantom
 weakenings
+wps
 xdescribe
 xlink
 xss

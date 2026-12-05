@@ -14,9 +14,11 @@ module Modelling.PetriNet.ConflictPlaces (
   findConflictPlacesTask,
   parseConflictPlacesPrec,
   simpleFindConflictPlacesTask,
+  checkFindConflictInstance,
   ) where
 
 import qualified Data.Map                         as M (empty, fromList)
+import qualified Data.Set                         as Set
 
 import Capabilities.Cache               (MonadCache)
 import Capabilities.Diagrams            (MonadDiagrams)
@@ -26,13 +28,13 @@ import Modelling.Auxiliary.Output (
   )
 import Modelling.PetriNet.Conflict (
   ConflictPlaces,
-  checkConflictConfig,
+  checkFindConflictConfig,
   conflictPlacesShow,
+  findConflictPlacesSolution,
   findConflictSyntax,
   )
 import Modelling.PetriNet.Find (
   FindInstance (..),
-  checkConfigForFind,
   drawFindWith,
   findInitial,
   )
@@ -42,9 +44,10 @@ import Modelling.PetriNet.Diagram (
 import Modelling.PetriNet.Reach.Type (
   Place (Place),
   ShowPlace (ShowPlace),
-  Transition (Transition),
   parsePlacePrec,
   parseTransitionPrec,
+  placeFromNumber,
+  transitionFromNumber,
   )
 import Modelling.PetriNet.Types (
   Conflict,
@@ -67,7 +70,6 @@ import Control.Monad                    (void)
 import Control.Monad.Catch              (MonadThrow)
 import Control.OutputCapable.Blocks (
   GenericOutputCapable (..),
-  ExtraText (..),
   LangM',
   LangM,
   OutputCapable,
@@ -165,11 +167,11 @@ The order of places within the listing of places inducing the conflict is irrele
 Die Reihenfolge von Stellen innerhalb der Auflistung der den Konflikt verursachenden Stellen spielt ebenso keine Rolle.|]
     pure ()
   hoveringInformation True
-  extra $ addText task
+  extra $ addTexts task
   pure ()
 
 conflictInitial :: ConflictPlaces
-conflictInitial = (findInitial, [Place 0, Place 1])
+conflictInitial = (findInitial, [placeFromNumber 0, placeFromNumber 1])
 
 findConflictPlacesSyntax
   :: OutputCapable m
@@ -184,8 +186,14 @@ findConflictPlacesSyntax task (conflict, ps) = do
     german $ x' ++ " ist eine Stelle des gegebenen Petrinetzes?"
   pure ()
   where
-    isValidPlace (Place x) = x >= 1 && x <= numberOfPlaces task
+    isValidPlace (Place x) = x `Set.member` namesOfPlaces task
     assert = continueOrAbort False
+
+checkFindConflictInstance
+  :: OutputCapable m
+  => FindInstance net Conflict
+  -> LangM m
+checkFindConflictInstance inst = findConflictPlacesSyntax inst (findConflictPlacesSolution inst)
 
 parseConflictPlacesPrec :: Int -> Parser ConflictPlaces
 parseConflictPlacesPrec _  = do
@@ -222,15 +230,9 @@ defaultFindConflictPlacesConfig = defaultFindConflictConfig
   & lGraphConfig . lHidePlaceNames .~ False
 
 checkFindConflictPlacesConfig :: FindConflictConfig -> Maybe String
-checkFindConflictPlacesConfig FindConflictConfig {
-  basicConfig,
-  changeConfig,
-  conflictConfig,
-  graphConfig
-  }
-  = prohibitHidePlaceNames graphConfig
-  <|> checkConfigForFind basicConfig changeConfig graphConfig
-  <|> checkConflictConfig basicConfig conflictConfig
+checkFindConflictPlacesConfig config
+  = prohibitHidePlaceNames (graphConfig config)
+  <|> checkFindConflictConfig config
 
 prohibitHidePlaceNames :: GraphConfig -> Maybe String
 prohibitHidePlaceNames gc
@@ -249,8 +251,8 @@ defaultFindConflictPlacesInstance = FindInstance {
     withGraphvizCommand = Circo
     },
   toFind = Conflict {
-    conflictTrans = (Transition 1,Transition 3),
-    conflictPlaces = [Place 4]
+    conflictTrans = (transitionFromNumber 1, transitionFromNumber 3),
+    conflictPlaces = [placeFromNumber 4]
     },
   net = PetriLike {
     allNodes = M.fromList [
@@ -263,8 +265,8 @@ defaultFindConflictPlacesInstance = FindInstance {
       ("t3",SimpleTransition {flowOut = M.fromList [("s3",1)]})
       ]
     },
-  numberOfPlaces = 4,
-  numberOfTransitions = 3,
+  namesOfPlaces = Set.fromList ["s1", "s2", "s3", "s4"],
+  namesOfTransitions = Set.fromList ["t1", "t2", "t3"],
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
   }

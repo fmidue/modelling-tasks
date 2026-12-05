@@ -9,10 +9,14 @@ import qualified Modelling.PetriNet.Types         as Find (
 import qualified Modelling.PetriNet.Types         as Pick (
   PickConcurrencyConfig (..),
   )
+import qualified Modelling.PetriNet.Concurrency   as Concur (
+  checkFindConcurrencyInstance,
+  )
 
 import Modelling.PetriNet.Concurrency (
   checkFindConcurrencyConfig,
   checkPickConcurrencyConfig,
+  defaultFindConcurrencyInstance,
   findConcurrency,
   parseConcurrency,
   petriNetFindConcur,
@@ -37,6 +41,10 @@ import Modelling.PetriNet.Types (
   defaultFindConcurrencyConfig,
   defaultPickConcurrencyConfig,
   )
+import Modelling.PetriNet.Reach.Type (
+  Transition (Transition),
+  parseTransitionPrec,
+  )
 
 import Modelling.PetriNet.TestCommon (
   alloyTestConfig,
@@ -49,18 +57,26 @@ import Modelling.PetriNet.TestCommon (
   validConfigsForPick,
   validGraphConfig,
   )
+import Modelling.Common                 (runWithoutOutput)
 import Settings                         (configDepth, needsTuning)
 
 import Control.Lens.Lens                ((??))
 import Control.Monad.Trans.Class        (lift)
-import Control.OutputCapable.Blocks     (ExtraText (..))
 import Test.Hspec
+import Text.Parsec                      (parse)
 
 spec :: Spec
 spec = do
   describe "checkFindConcurrencyConfig" $
     it "accepts the default config" $
       checkFindConcurrencyConfig defaultFindConcurrencyConfig `shouldBe` Nothing
+  describe "named transition handling" $ do
+    it "serializes transition names as strings" $
+      show (Concurrent (Transition "t5", Transition "t2"))
+        `shouldBe` "Concurrent (Transition \"t5\",Transition \"t2\")"
+    it "parses quoted transition names" $
+      parse (parseTransitionPrec 0) "" "\"prepare coffee\""
+        `shouldBe` Right (Transition "prepare coffee")
   describe "checkPickConcurrencyConfig" $
     it "accepts the default config" $
       checkPickConcurrencyConfig defaultPickConcurrencyConfig `shouldBe` Nothing
@@ -77,6 +93,10 @@ spec = do
       testFindConcurrencyConfig findConfigs
   describe "validPickConcurrencyConfigs" $
     checkConfigs checkPickConcurrencyConfig pickConfigs
+  describe "defaultInstances" $ do
+    it "passes checkFindConcurrencyInstance" $ do
+      result <- runWithoutOutput $ Concur.checkFindConcurrencyInstance defaultFindConcurrencyInstance
+      result `shouldBe` Just ()
   describe "pickConcurrency" $ do
     defaultConfigTaskGeneration
       (pickConcurrency defaultPickConcurrencyConfig {
@@ -130,7 +150,7 @@ validFindConcurrencyConfigs cs advancedConfig =
     ?? validGraphConfig
     ?? False
     ?? alloyTestConfig
-    ?? NoExtraText
+    ?? []
  )
 
 validPickConcurrencyConfigs
@@ -145,7 +165,7 @@ validPickConcurrencyConfigs cs = [
     printSolution
     False
     alloyTestConfig
-    NoExtraText |
+    [] |
       (basic,change) <- cs,
       printSolution <- [False, True]
     ]

@@ -36,6 +36,7 @@ import Modelling.ActivityDiagram.ActionSequences (
   computeActionSequenceLevels,
   getActionsLeadingToActivityFinals,
   isFinalPetriNode,
+  validActionSequenceWithPetri,
   )
 import Modelling.ActivityDiagram.Auxiliary.ActionSequences (actionSequencesAlloy)
 import Modelling.ActivityDiagram.Config (
@@ -73,7 +74,7 @@ import Control.Monad.Extra              (whenJust)
 import Control.Monad.Trans.Class (lift)
 import Control.OutputCapable.Blocks (
   ArticleToUse (IndefiniteArticle),
-  ExtraText(..),
+  ExtraText,
   GenericOutputCapable (..),
   LangM,
   Rated,
@@ -110,7 +111,7 @@ data EnterASInstance = EnterASInstance {
   sampleSequence :: [String],
   noLongerThan :: Maybe Int,
   showSolution :: Bool,
-  addText :: ExtraText
+  addTexts :: [ExtraText]
 }
   deriving (Eq, Generic, Hashable, Read, Reader, Show, ToDoc)
 
@@ -122,7 +123,7 @@ data EnterASConfig = EnterASConfig {
   answerLength :: !(Int, Int),
   rejectLongerThan :: Maybe Int,
   printSolution :: Bool,
-  extraText :: ExtraText
+  extraTexts :: [ExtraText]
 }
   deriving (Generic, Read, Reader, Show, ToDoc)
 
@@ -142,7 +143,7 @@ defaultEnterASConfig = EnterASConfig {
   answerLength = (5, 8),
   rejectLongerThan = Nothing,
   printSolution = True,
-  extraText = NoExtraText
+  extraTexts = []
 }
 
 checkEnterASConfig :: EnterASConfig -> Maybe String
@@ -186,8 +187,17 @@ checkEnterASInstance :: EnterASInstance -> Maybe String
 checkEnterASInstance inst
   | suppressNodeNames (drawSettings inst)
   = Just "'suppressNodeNames' must be set to 'False' for this task type"
+  | maybe False (length (sampleSequence inst) >) (noLongerThan inst)
+  = Just "The sample sequence exceeds the maximum allowed length"
+  | not (all (`elem` actionNodeNames) (sampleSequence inst))
+  = Just "The sample sequence contains action names not present in the activity diagram"
+  | not (validActionSequenceWithPetri (sampleSequence inst) net actionNameToPetriKey)
+  = Just "The sample sequence is not a valid action sequence for the given activity diagram"
   | otherwise
   = Nothing
+  where
+    (net, actionNameToPetriKey) = netAndMap $ petriNet inst
+    actionNodeNames = map name $ filter isActionNode $ nodes $ activityDiagram inst
 
 checkEnterASInstanceForConfig :: EnterASInstance -> EnterASConfig -> Maybe String
 checkEnterASInstanceForConfig inst EnterASConfig {
@@ -253,7 +263,7 @@ enterASTask showInputHelp path task = do
   whenJust (noLongerThan task) $ \maxL -> paragraph $ translate $ do
     english $ "Your answer must not exceed " ++ show maxL ++ " steps."
     german $ "Ihre Antwort darf maximal " ++ show maxL ++ " Schritte enthalten."
-  extra $ addText task
+  extra $ addTexts task
   pure ()
 
 enterASInitial :: [String]
@@ -292,11 +302,11 @@ enterASEvaluation task sub = do
       points = if correct then 1 else 0
       maybeSolutionString =
         if showSolution task
-        then Just . (IndefiniteArticle,) $ show $ sampleSequence task
+        then Just . (False,IndefiniteArticle,) $ show $ sampleSequence task
         else Nothing
 
   yesNo correct $ translate $ do
-    english "The submitted node sequence is correct?"
+    english "The node sequence submitted is correct?"
     german "Die eingereichte Knotenfolge ist korrekt?"
 
   -- Provide specific feedback for sequences that terminate some but not all flows
@@ -311,7 +321,7 @@ enterASEvaluation task sub = do
           Eine korrekte Lösung muss alle im Ablauf befindlichen Flüsse terminieren.
           |]
         english [iii|
-          With the submitted sequence a flow final node is reached, but it does not terminate all flows.
+          With the sequence submitted a flow final node is reached, but it does not terminate all flows.
           Note that reaching a flow final node only terminates the incoming control flow,
           while other flows (e.g., after splitting at a fork node) may remain active.
           A correct solution must terminate all flows under execution.
@@ -325,7 +335,7 @@ enterASEvaluation task sub = do
     code $ intercalate ", " objectNamesInSubmission
     pure ()
 
-  printSolutionAndAssert False maybeSolutionString points
+  printSolutionAndAssert maybeSolutionString points
 
   pure points
 
@@ -367,7 +377,7 @@ getEnterASTask config = do
           sampleSequence = sampleSolution $ enterActionSequence x petri,
           noLongerThan = rejectLongerThan config,
           showSolution = printSolution config,
-          addText = extraText config
+          addTexts = extraTexts config
         }) ad
 
 defaultEnterASInstance :: EnterASInstance
@@ -421,5 +431,5 @@ defaultEnterASInstance =
   sampleSequence = ["D","E","G","B","F"],
   noLongerThan = Nothing,
   showSolution = True,
-  addText = NoExtraText
+  addTexts = []
 }

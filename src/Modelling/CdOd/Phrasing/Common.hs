@@ -1,7 +1,8 @@
 -- | Common phrasing logic for CdOd tasks
 module Modelling.CdOd.Phrasing.Common (
   PhrasingStrings (..),
-  phraseChangeWith
+  phraseChangeWith,
+  pluralClassName,
 ) where
 
 import Modelling.Types (
@@ -34,6 +35,16 @@ data PhrasingStrings = PhrasingStrings
   }
 
 
+
+{-|
+The plural of a class name, taken as a whole,
+kept as it is if already ending in a lowercase "s" (e.g. "ConferenceSeries"),
+while artificial names still get an "s" (e.g. "A" and "S" become "As" and "Ss").
+-}
+pluralClassName :: String -> String
+pluralClassName name
+  | last name == 's' = name
+  | otherwise = name ++ "s"
 
 -- | Common change phrasing logic parameterized by language strings
 phraseChangeWith
