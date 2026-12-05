@@ -1124,7 +1124,7 @@ task2025_repeat_09 = task2024_09
 
 {-|
 points: 0.2
-A variant with concept injection
+A variant with concept injection using task2024_09, shuffleNames does not make sense anymore.
 used as: SelectValidCdFormInputCheckboxesShuffled-Quiz
 -}
 task2026_11 :: ShuffleInstance SelectValidCdInstance

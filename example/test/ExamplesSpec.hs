@@ -218,6 +218,7 @@ import Modelling.CdOd.SelectValidCd.Instance (
   task2024_09,
   task2024_53,
   task2025_repeat_09,
+  task2026_11,
   )
 import Modelling.PetriNet.Concurrency (
   checkFindConcurrencyConfig,
@@ -807,6 +808,9 @@ spec =
         checkSelectValidCdConfig task2026_09 `shouldBe` Nothing
       it "task10" $
         checkSelectValidCdConfig task2026_10 `shouldBe` Nothing
+      it "task11" $
+        checkSelectValidCdInstance (All.taskInstance task2026_11)
+        `shouldBe` Nothing
       it "task12" $
         checkSelectValidCdConfig task2026_12 `shouldBe` Nothing
       it "task13" $

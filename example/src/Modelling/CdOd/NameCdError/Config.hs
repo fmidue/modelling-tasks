@@ -477,7 +477,7 @@ task2026_05 = task2024_11
 points: 0.2
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 100
-variant 2: semantic variant, finding a specific relationship into an invalid cycle
+variant 2: semantic variant, finding a specific relationship in an invalid (inheritance) cycle
 the number of finally assigned instances: 77
 average generation time per instance on the cluster (without considering concurrency): 1:26min
 total run time on the cluster (not including queuing time): 1:33min
