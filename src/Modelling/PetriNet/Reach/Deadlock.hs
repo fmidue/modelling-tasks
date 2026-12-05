@@ -549,7 +549,7 @@ exampleInstance :: Net Int Int
 exampleInstance =
   Net {
   places = S.fromList [1, 2, 3, 4, 5],
-  transitions = S.fromList [1, 2, 3, 4, 5],
+  transitions = S.fromList [1, 2, 3, 4, 5, 7],
   connections = [
       ([1], 1, [1, 2, 3]),
       ([2], 2, [3, 4]),

@@ -65,7 +65,6 @@ import Modelling.ActivityDiagram.Isomorphism (isPetriIsomorphic)
 import Modelling.ActivityDiagram.PetriNet (PetriKey (..), convertToPetriNet)
 import Modelling.ActivityDiagram.PlantUMLConverter (
   PlantUmlConfig (..),
-  defaultPlantUmlConfig,
   drawAdToFile,
   )
 import Modelling.ActivityDiagram.Shuffle (shuffleAdNames, shufflePetri)
@@ -656,53 +655,45 @@ getSelectPetriTask config = do
     Nothing -> lift $ throwM NoInstanceAvailable
 
 defaultSelectPetriInstance :: SelectPetriInstance
-defaultSelectPetriInstance =  SelectPetriInstance {
+defaultSelectPetriInstance = SelectPetriInstance {
   activityDiagram = UMLActivityDiagram {
     nodes = [
       AdActionNode {label = 1, name = "A"},
-      AdActionNode {label = 2, name = "B"},
+      AdActionNode {label = 2, name = "C"},
       AdActionNode {label = 3, name = "E"},
-      AdActionNode {label = 4, name = "G"},
-      AdObjectNode {label = 5, name = "D"},
-      AdObjectNode {label = 6, name = "C"},
-      AdObjectNode {label = 7, name = "F"},
-      AdObjectNode {label = 8, name = "H"},
-      AdDecisionNode {label = 9},
-      AdDecisionNode {label = 10},
-      AdMergeNode {label = 11},
-      AdMergeNode {label = 12},
-      AdForkNode {label = 13},
-      AdJoinNode {label = 14},
-      AdActivityFinalNode {label = 15},
-      AdFlowFinalNode {label = 16},
-      AdInitialNode {label = 17}
+      AdActionNode {label = 4, name = "D"},
+      AdObjectNode {label = 5, name = "B"},
+      AdDecisionNode {label = 6},
+      AdMergeNode {label = 7},
+      AdForkNode {label = 8},
+      AdJoinNode {label = 9},
+      AdFlowFinalNode {label = 10},
+      AdFlowFinalNode {label = 11},
+      AdInitialNode {label = 12}
     ],
     connections = [
-      AdConnection {from = 1, to = 12, guard = ""},
-      AdConnection {from = 2, to = 12, guard = ""},
-      AdConnection {from = 3, to = 10, guard = ""},
-      AdConnection {from = 4, to = 15, guard = ""},
-      AdConnection {from = 5, to = 14, guard = ""},
-      AdConnection {from = 6, to = 14, guard = ""},
-      AdConnection {from = 7, to = 13, guard = ""},
-      AdConnection {from = 8, to = 4, guard = ""},
-      AdConnection {from = 9, to = 1, guard = "b"},
-      AdConnection {from = 9, to = 2, guard = "a"},
-      AdConnection {from = 10, to = 9, guard = "b"},
-      AdConnection {from = 10, to = 11, guard = "a"},
-      AdConnection {from = 11, to = 3, guard = ""},
-      AdConnection {from = 12, to = 8, guard = ""},
-      AdConnection {from = 13, to = 5, guard = ""},
-      AdConnection {from = 13, to = 6, guard = ""},
-      AdConnection {from = 13, to = 11, guard = ""},
-      AdConnection {from = 14, to = 16, guard = ""},
-      AdConnection {from = 17, to = 7, guard = ""}
+      AdConnection {from = 1, to = 9, guard = ""},
+      AdConnection {from = 2, to = 11, guard = ""},
+      AdConnection {from = 3, to = 1, guard = ""},
+      AdConnection {from = 4, to = 6, guard = ""},
+      AdConnection {from = 5, to = 9, guard = ""},
+      AdConnection {from = 6, to = 7, guard = "a"},
+      AdConnection {from = 6, to = 10, guard = "b"},
+      AdConnection {from = 7, to = 4, guard = ""},
+      AdConnection {from = 8, to = 3, guard = ""},
+      AdConnection {from = 8, to = 5, guard = ""},
+      AdConnection {from = 8, to = 7, guard = ""},
+      AdConnection {from = 9, to = 2, guard = ""},
+      AdConnection {from = 12, to = 8, guard = ""}
     ]
   },
-  plantUMLConf = defaultPlantUmlConfig,
+  plantUMLConf = PlantUmlConfig {
+    suppressNodeNames = False,
+    suppressBranchConditions = False
+  },
   petriDrawConf = DrawSettings {
     withPlaceNames = True,
-    withSvgHighlighting = True,
+    withSvgHighlighting = False,
     withTransitionNames = True,
     with1Weights = False,
     withGraphvizCommand = Dot
@@ -710,245 +701,207 @@ defaultSelectPetriInstance =  SelectPetriInstance {
   petriNets = M.fromList [
     (1,(False, PetriLike {
       allNodes = M.fromList [
-        (NormalPetriNode {label = 1, sourceNode = AdActionNode {label = 2, name = "B"}},
+        (NormalPetriNode {label = 1, sourceNode = AdForkNode {label = 8}},
         SimpleTransition {
+          flowOut = M.fromList [
+            (AuxiliaryPetriNode {label = 3},1),
+            (AuxiliaryPetriNode {label = 4},1),
+            (NormalPetriNode {label = 11, sourceNode = AdObjectNode {label = 5, name = "B"}},1)]}),
+        (NormalPetriNode {label = 2, sourceNode = AdJoinNode {label = 7}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 8},1)]}),
+        (AuxiliaryPetriNode {label = 3},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 2, sourceNode = AdJoinNode {label = 7}},1)]}),
+        (AuxiliaryPetriNode {label = 4},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 15, sourceNode = AdActionNode {label = 3, name = "E"}},1)]}),
+        (NormalPetriNode {label = 5, sourceNode = AdDecisionNode {label = 6}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [
+            (NormalPetriNode {label = 2, sourceNode = AdJoinNode {label = 7}},1),
+            (FinalPetriNode {label = 12, sourceNode = AdFlowFinalNode {label = 10}},1)]}),
+        (NormalPetriNode {label = 6, sourceNode = AdInitialNode {label = 12}},
+        SimplePlace {
+          initial = 1,
+          flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdForkNode {label = 8}},1)]}),
+        (AuxiliaryPetriNode {label = 7},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 13, sourceNode = AdMergeNode {label = 9}},1)]}),
+        (AuxiliaryPetriNode {label = 8},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 16, sourceNode = AdActionNode {label = 4, name = "D"}},1)]}),
+        (AuxiliaryPetriNode {label = 9},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 13, sourceNode = AdMergeNode {label = 9}},1)]}),
+        (NormalPetriNode {label = 10, sourceNode = AdActionNode {label = 2, name = "C"}},
+        SimpleTransition {
+          flowOut = M.empty}),
+        (NormalPetriNode {label = 11, sourceNode = AdObjectNode {label = 5, name = "B"}},
+        SimplePlace {
+          initial = 0,
           flowOut = M.fromList [(AuxiliaryPetriNode {label = 9},1)]}),
-        (AuxiliaryPetriNode {label = 2},
-        SimplePlace {
-          initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 24, sourceNode = AdJoinNode {label = 12}},1)]}),
-        (NormalPetriNode {label = 3, sourceNode = AdActionNode {label = 8, name = "H"}},
+        (FinalPetriNode {label = 12, sourceNode = AdFlowFinalNode {label = 10}},
         SimpleTransition {
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 18},1)]}),
-        (NormalPetriNode {label = 4, sourceNode = AdDecisionNode {label = 10}},
+          flowOut = M.empty}),
+        (NormalPetriNode {label = 13, sourceNode = AdMergeNode {label = 9}},
         SimplePlace {
           initial = 0,
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 6},1),(AuxiliaryPetriNode {label = 23},1)]}),
+          flowOut = M.fromList [(NormalPetriNode {label = 10, sourceNode = AdActionNode {label = 2, name = "C"}},1)]}),
+        (NormalPetriNode {label = 14, sourceNode = AdObjectNode {label = 1, name = "A"}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 7},1)]}),
+        (NormalPetriNode {label = 15, sourceNode = AdActionNode {label = 3, name = "E"}},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 14, sourceNode = AdObjectNode {label = 1, name = "A"}},1)]}),
+        (NormalPetriNode {label = 16, sourceNode = AdActionNode {label = 4, name = "D"}},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 5, sourceNode = AdDecisionNode {label = 6}},1)]})
+      ]
+    })),
+    (2,(False, PetriLike {
+      allNodes = M.fromList [
+        (NormalPetriNode {label = 1, sourceNode = AdActionNode {label = 5, name = "B"}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 17},1)]}),
+        (NormalPetriNode {label = 2, sourceNode = AdObjectNode {label = 4, name = "D"}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 18},1)]}),
+        (AuxiliaryPetriNode {label = 3},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 16, sourceNode = AdMergeNode {label = 7}},1)]}),
+        (NormalPetriNode {label = 4, sourceNode = AdForkNode {label = 8}},
+        SimpleTransition {
+          flowOut = M.fromList [
+            (NormalPetriNode {label = 13, sourceNode = AdObjectNode {label = 3, name = "E"}},1),
+            (AuxiliaryPetriNode {label = 14},1),
+            (NormalPetriNode {label = 16, sourceNode = AdMergeNode {label = 7}},1)]}),
         (AuxiliaryPetriNode {label = 5},
         SimplePlace {
           initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 7, sourceNode = AdActionNode {label = 6, name = "C"}},1)]}),
+          flowOut = M.fromList [(NormalPetriNode {label = 9, sourceNode = AdJoinNode {label = 9}},1)]}),
         (AuxiliaryPetriNode {label = 6},
-        SimpleTransition {
-          flowOut = M.fromList [(NormalPetriNode {label = 20, sourceNode = AdDecisionNode {label = 9}},1)]}),
-        (NormalPetriNode {label = 7, sourceNode = AdActionNode {label = 6, name = "C"}},
-        SimpleTransition {
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 12},1)]}),
-        (NormalPetriNode {label = 8, sourceNode = AdActionNode {label = 3, name = "E"}},
-        SimpleTransition {
-          flowOut = M.fromList [(NormalPetriNode {label = 4, sourceNode = AdDecisionNode {label = 10}},1)]}),
-        (AuxiliaryPetriNode {label = 9},
         SimplePlace {
           initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 24, sourceNode = AdJoinNode {label = 12}},1)]}),
+          flowOut = M.fromList [(NormalPetriNode {label = 11, sourceNode = AdActionNode {label = 2, name = "C"}},1)]}),
+        (NormalPetriNode {label = 7, sourceNode = AdInitialNode {label = 12}},
+        SimplePlace {
+          initial = 1,
+          flowOut = M.fromList [(NormalPetriNode {label = 4, sourceNode = AdForkNode {label = 8}},1)]}),
+        (NormalPetriNode {label = 8, sourceNode = AdDecisionNode {label = 6}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [
+            (AuxiliaryPetriNode {label = 3},1),
+            (FinalPetriNode {label = 10, sourceNode = AdFlowFinalNode {label = 10}},1)]}),
+        (NormalPetriNode {label = 9, sourceNode = AdJoinNode {label = 9}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 6},1)]}),
+        (FinalPetriNode {label = 10, sourceNode = AdFlowFinalNode {label = 10}},
+        SimpleTransition {
+          flowOut = M.empty}),
+        (NormalPetriNode {label = 11, sourceNode = AdActionNode {label = 2, name = "C"}},
+        SimpleTransition {
+          flowOut = M.empty}),
+        (AuxiliaryPetriNode {label = 12},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 2, sourceNode = AdObjectNode {label = 4, name = "D"}},1)]}),
+        (NormalPetriNode {label = 13, sourceNode = AdObjectNode {label = 3, name = "E"}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 15, sourceNode = AdActionNode {label = 1, name = "A"}},1)]}),
+        (AuxiliaryPetriNode {label = 14},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdActionNode {label = 5, name = "B"}},1)]}),
+        (NormalPetriNode {label = 15, sourceNode = AdActionNode {label = 1, name = "A"}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 5},1)]}),
+        (NormalPetriNode {label = 16, sourceNode = AdMergeNode {label = 7}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 12},1)]}),
+        (AuxiliaryPetriNode {label = 17},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 9, sourceNode = AdJoinNode {label = 9}},1)]}),
+        (AuxiliaryPetriNode {label = 18},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 8, sourceNode = AdDecisionNode {label = 6}},1)]})
+      ]
+    })),
+    (3,(True, PetriLike {
+      allNodes = M.fromList [
+        (NormalPetriNode {label = 1, sourceNode = AdActionNode {label = 1, name = "A"}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 15},1)]}),
+        (NormalPetriNode {label = 2, sourceNode = AdActionNode {label = 3, name = "E"}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 8},1)]}),
+        (NormalPetriNode {label = 3, sourceNode = AdObjectNode {label = 5, name = "B"}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 14, sourceNode = AdJoinNode {label = 9}},1)]}),
+        (AuxiliaryPetriNode {label = 4},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 2, sourceNode = AdActionNode {label = 3, name = "E"}},1)]}),
+        (NormalPetriNode {label = 5, sourceNode = AdForkNode {label = 8}},
+        SimpleTransition {
+          flowOut = M.fromList [
+            (NormalPetriNode {label = 3, sourceNode = AdObjectNode {label = 5, name = "B"}},1),
+            (AuxiliaryPetriNode {label = 4},1),
+            (NormalPetriNode {label = 13, sourceNode = AdMergeNode {label = 7}},1)]}),
+        (AuxiliaryPetriNode {label = 6},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 13, sourceNode = AdMergeNode {label = 7}},1)]}),
+        (NormalPetriNode {label = 7, sourceNode = AdDecisionNode {label = 6}},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [
+            (AuxiliaryPetriNode {label = 6},1),
+            (FinalPetriNode {label = 9, sourceNode = AdFlowFinalNode {label = 10}},1)]}),
+        (AuxiliaryPetriNode {label = 8},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdActionNode {label = 1, name = "A"}},1)]}),
+        (FinalPetriNode {label = 9, sourceNode = AdFlowFinalNode {label = 10}},
+        SimpleTransition {
+          flowOut = M.empty}),
         (AuxiliaryPetriNode {label = 10},
         SimplePlace {
           initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 3, sourceNode = AdActionNode {label = 8, name = "H"}},1)]}),
-        (NormalPetriNode {label = 11, sourceNode = AdMergeNode {label = 11}},
-        SimplePlace {
-          initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 8, sourceNode = AdActionNode {label = 3, name = "E"}},1)]}),
-        (AuxiliaryPetriNode {label = 12},
-        SimplePlace {
-          initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 14, sourceNode = AdJoinNode {label = 14}},1)]}),
-        (NormalPetriNode {label = 13, sourceNode = AdActionNode {label = 4, name = "G"}},
+          flowOut = M.fromList [(NormalPetriNode {label = 12, sourceNode = AdActionNode {label = 2, name = "C"}},1)]}),
+        (NormalPetriNode {label = 11, sourceNode = AdActionNode {label = 4, name = "D"}},
+        SimpleTransition {
+          flowOut = M.fromList [(NormalPetriNode {label = 7, sourceNode = AdDecisionNode {label = 6}},1)]}),
+        (NormalPetriNode {label = 12, sourceNode = AdActionNode {label = 2, name = "C"}},
         SimpleTransition {
           flowOut = M.empty}),
-        (NormalPetriNode {label = 14, sourceNode = AdJoinNode {label = 14}},
-        SimpleTransition {
-          flowOut = M.empty}),
-        (NormalPetriNode {label = 15, sourceNode = AdObjectNode {label = 7, name = "F"}},
+        (NormalPetriNode {label = 13, sourceNode = AdMergeNode {label = 7}},
         SimplePlace {
           initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 21, sourceNode = AdForkNode {label = 13}},1)]}),
-        (NormalPetriNode {label = 16, sourceNode = AdInitialNode {label = 17}},
+          flowOut = M.fromList [(NormalPetriNode {label = 11, sourceNode = AdActionNode {label = 4, name = "D"}},1)]}),
+        (NormalPetriNode {label = 14, sourceNode = AdJoinNode {label = 9}},
+        SimpleTransition {
+          flowOut = M.fromList [(AuxiliaryPetriNode {label = 10},1)]}),
+        (AuxiliaryPetriNode {label = 15},
+        SimplePlace {
+          initial = 0,
+          flowOut = M.fromList [(NormalPetriNode {label = 14, sourceNode = AdJoinNode {label = 9}},1)]}),
+        (NormalPetriNode {label = 16, sourceNode = AdInitialNode {label = 12}},
         SimplePlace {
           initial = 1,
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 19},1)]}),
-        (NormalPetriNode {label = 17, sourceNode = AdActionNode {label = 1, name = "A"}},
-        SimpleTransition {
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 2},1)]}),
-        (AuxiliaryPetriNode {label = 18},
-        SimplePlace {
-          initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 13, sourceNode = AdActionNode {label = 4, name = "G"}},1)]}),
-        (AuxiliaryPetriNode {label = 19},
-        SimpleTransition {
-          flowOut = M.fromList [(NormalPetriNode {label = 15, sourceNode = AdObjectNode {label = 7, name = "F"}},1)]}),
-        (NormalPetriNode {label = 20, sourceNode = AdDecisionNode {label = 9}},
-        SimplePlace {
-          initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdActionNode {label = 2, name = "B"}},1),
-            (NormalPetriNode {label = 17, sourceNode = AdActionNode {label = 1, name = "A"}},1)]}),
-        (NormalPetriNode {label = 21, sourceNode = AdForkNode {label = 13}},
-        SimpleTransition {
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 5},1),
-            (NormalPetriNode {label = 11, sourceNode = AdMergeNode {label = 11}},1),
-            (NormalPetriNode {label = 22, sourceNode = AdObjectNode {label = 5, name = "D"}},1)]}),
-        (NormalPetriNode {label = 22, sourceNode = AdObjectNode {label = 5, name = "D"}},
-        SimplePlace {
-          initial = 0,
-          flowOut = M.fromList [(NormalPetriNode {label = 14, sourceNode = AdJoinNode {label = 14}},1)]}),
-        (AuxiliaryPetriNode {label = 23},
-        SimpleTransition {
-          flowOut = M.fromList [(NormalPetriNode {label = 11, sourceNode = AdMergeNode {label = 11}},1)]}),
-        (NormalPetriNode {label = 24, sourceNode = AdJoinNode {label = 12}},
-        SimpleTransition {
-          flowOut = M.fromList [(AuxiliaryPetriNode {label = 10},1)]})
+          flowOut = M.fromList [(NormalPetriNode {label = 5, sourceNode = AdForkNode {label = 8}},1)]})
       ]
-    }
-  )),
-  (2,(True,PetriLike {
-    allNodes = M.fromList [
-      (NormalPetriNode {label = 1, sourceNode = AdForkNode {label = 13}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 3, sourceNode = AdObjectNode {label = 5, name = "D"}},1),
-          (NormalPetriNode {label = 5, sourceNode = AdObjectNode {label = 6, name = "C"}},1),
-          (NormalPetriNode {label = 12, sourceNode = AdMergeNode {label = 11}},1)]}),
-      (AuxiliaryPetriNode {label = 2},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 6, sourceNode = AdObjectNode {label = 7, name = "F"}},1)]}),
-      (NormalPetriNode {label = 3, sourceNode = AdObjectNode {label = 5, name = "D"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 19, sourceNode = AdJoinNode {label = 14}},1)]}),
-      (NormalPetriNode {label = 4, sourceNode = AdActionNode {label = 4, name = "G"}},
-      SimpleTransition {
-        flowOut = M.empty}),
-      (NormalPetriNode {label = 5, sourceNode = AdObjectNode {label = 6, name = "C"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 19, sourceNode = AdJoinNode {label = 14}},1)]}),
-      (NormalPetriNode {label = 6, sourceNode = AdObjectNode {label = 7, name = "F"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdForkNode {label = 13}},1)]}),
-      (NormalPetriNode {label = 7, sourceNode = AdDecisionNode {label = 9}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 9, sourceNode = AdActionNode {label = 1, name = "A"}},1),
-          (NormalPetriNode {label = 11, sourceNode = AdActionNode {label = 2, name = "B"}},1)]}),
-      (NormalPetriNode {label = 8, sourceNode = AdMergeNode {label = 12}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(AuxiliaryPetriNode {label = 18},1)]}),
-      (NormalPetriNode {label = 9, sourceNode = AdActionNode {label = 1, name = "A"}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 8, sourceNode = AdMergeNode {label = 12}},1)]}),
-      (NormalPetriNode {label = 10, sourceNode = AdInitialNode {label = 17}},
-      SimplePlace {
-        initial = 1,
-        flowOut = M.fromList [(AuxiliaryPetriNode {label = 2},1)]}),
-      (NormalPetriNode {label = 11, sourceNode = AdActionNode {label = 2, name = "B"}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 8, sourceNode = AdMergeNode {label = 12}},1)]}),
-      (NormalPetriNode {label = 12, sourceNode = AdMergeNode {label = 11}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 15, sourceNode = AdActionNode {label = 3, name = "E"}},1)]}),
-      (AuxiliaryPetriNode {label = 13},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 7, sourceNode = AdDecisionNode {label = 9}},1)]}),
-      (NormalPetriNode {label = 14, sourceNode = AdDecisionNode {label = 10}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(AuxiliaryPetriNode {label = 13},1), (AuxiliaryPetriNode {label = 17},1)]}),
-      (NormalPetriNode {label = 15, sourceNode = AdActionNode {label = 3, name = "E"}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 14, sourceNode = AdDecisionNode {label = 10}},1)]}),
-      (NormalPetriNode {label = 16, sourceNode = AdObjectNode {label = 8, name = "H"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 4, sourceNode = AdActionNode {label = 4, name = "G"}},1)]}),
-      (AuxiliaryPetriNode {label = 17},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 12, sourceNode = AdMergeNode {label = 11}},1)]}),
-      (AuxiliaryPetriNode {label = 18},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 16, sourceNode = AdObjectNode {label = 8, name = "H"}},1)]}),
-      (NormalPetriNode {label = 19, sourceNode = AdJoinNode {label = 14}},
-      SimpleTransition {
-        flowOut = M.empty})
-    ]
-  })),
-  (3,(False,PetriLike {
-    allNodes = M.fromList [
-      (NormalPetriNode {label = 1, sourceNode = AdJoinNode {label = 12}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 20, sourceNode = AdObjectNode {label = 8, name = "H"}},1)]}),
-      (AuxiliaryPetriNode {label = 2},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 6, sourceNode = AdDecisionNode {label = 9}},1)]}),
-      (NormalPetriNode {label = 3, sourceNode = AdActionNode {label = 3, name = "E"}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 12, sourceNode = AdDecisionNode {label = 10}},1)]}),
-      (AuxiliaryPetriNode {label = 4},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 9, sourceNode = AdObjectNode {label = 7, name = "F"}},1)]}),
-      (AuxiliaryPetriNode {label = 5},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 19, sourceNode = AdMergeNode {label = 11}},1)]}),
-      (NormalPetriNode {label = 6, sourceNode = AdDecisionNode {label = 9}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(AuxiliaryPetriNode {label = 8},1),(AuxiliaryPetriNode {label = 18},1)]}),
-      (NormalPetriNode {label = 7, sourceNode = AdObjectNode {label = 5, name = "D"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 11, sourceNode = AdJoinNode {label = 14}},1)]}),
-      (AuxiliaryPetriNode {label = 8},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 17, sourceNode = AdObjectNode {label = 1, name = "A"}},1)]}),
-      (NormalPetriNode {label = 9, sourceNode = AdObjectNode {label = 7, name = "F"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 16, sourceNode = AdForkNode {label = 13}},1)]}),
-      (NormalPetriNode {label = 10, sourceNode = AdActionNode {label = 4, name = "G"}},
-      SimpleTransition {
-        flowOut = M.empty}),
-      (NormalPetriNode {label = 11, sourceNode = AdJoinNode {label = 14}},
-      SimpleTransition {
-        flowOut = M.empty}),
-      (NormalPetriNode {label = 12, sourceNode = AdDecisionNode {label = 10}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(AuxiliaryPetriNode {label = 2},1),(AuxiliaryPetriNode {label = 5},1)]}),
-      (NormalPetriNode {label = 13, sourceNode = AdObjectNode {label = 6, name = "C"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 11, sourceNode = AdJoinNode {label = 14}},1)]}),
-      (NormalPetriNode {label = 14, sourceNode = AdInitialNode {label = 17}},
-      SimplePlace {
-        initial = 1,
-        flowOut = M.fromList [(AuxiliaryPetriNode {label = 4},1)]}),
-      (NormalPetriNode {label = 15, sourceNode = AdObjectNode {label = 2, name = "B"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdJoinNode {label = 12}},1)]}),
-      (NormalPetriNode {label = 16, sourceNode = AdForkNode {label = 13}},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 7, sourceNode = AdObjectNode {label = 5, name = "D"}},1),
-          (NormalPetriNode {label = 13, sourceNode = AdObjectNode {label = 6, name = "C"}},1),
-          (NormalPetriNode {label = 19, sourceNode = AdMergeNode {label = 11}},1)]}),
-      (NormalPetriNode {label = 17, sourceNode = AdObjectNode {label = 1, name = "A"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 1, sourceNode = AdJoinNode {label = 12}},1)]}),
-      (AuxiliaryPetriNode {label = 18},
-      SimpleTransition {
-        flowOut = M.fromList [(NormalPetriNode {label = 15, sourceNode = AdObjectNode {label = 2, name = "B"}},1)]}),
-      (NormalPetriNode {label = 19, sourceNode = AdMergeNode {label = 11}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 3, sourceNode = AdActionNode {label = 3, name = "E"}},1)]}),
-      (NormalPetriNode {label = 20, sourceNode = AdObjectNode {label = 8, name = "H"}},
-      SimplePlace {
-        initial = 0,
-        flowOut = M.fromList [(NormalPetriNode {label = 10, sourceNode = AdActionNode {label = 4, name = "G"}},1)]})
-    ]
-  }))],
+    }))
+  ],
   showSolution = True,
   addTexts = []
 }
