@@ -38,18 +38,20 @@ data PhrasingStrings = PhrasingStrings
 
 
 -- | Plural of a class name.
--- A consonant plus @y@ becomes @ies@ (@City@ -> @Cities@).
+-- A consonant plus @y@ changes as in @City@ -> @Cities@.
 -- @x@, @z@, @ch@ and @sh@ gain @es@ (@Box@ -> @Boxes@).
 -- A trailing lowercase @s@ stays (@ConferenceSeries@).
 -- Every other name gains an @s@ (@A@ -> @As@, @S@ -> @Ss@, @Boy@ -> @Boys@).
 pluralClassName :: String -> String
 pluralClassName name
   | last name == 's' = name
+  -- check-spelling:disable-line
   | endsWithConsonantY = init name ++ "ies"
   | any (`isSuffixOf` name) ["x", "z", "ch", "sh"] = name ++ "es"
   | otherwise = name ++ "s"
   where
     endsWithConsonantY = case drop (length name - 2) name of
+      -- check-spelling:disable-line
       [c, 'y'] -> c `notElem` "aeiouAEIOU"
       _ -> False
 
