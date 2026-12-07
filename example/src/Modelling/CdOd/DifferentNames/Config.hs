@@ -554,3 +554,111 @@ used as: DifferentNamesFormInputDropdownsUnAvailable-Quiz
 -}
 task2025_repeat_22 :: DifferentNamesConfig
 task2025_repeat_22 = task2025_21
+
+{-
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 1:41min
+total run time on the cluster (not including queuing time): 2:51min
+average CPU usage: 142.40%
+average memory usage: 2005.64 MB
+used as: DifferentNamesFormInputDropdownsUnAvailable-Quiz
+-}
+task2026_15 :: DifferentNamesConfig
+task2026_15 = task2025_repeat_19{
+  objectProperties = (objectProperties task2025_repeat_19) {
+    anonymousObjectProportion = 0 % 1
+    }
+}
+
+{-
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 2:05min
+total run time on the cluster (not including queuing time): 3:54min
+average CPU usage: 124.76%
+average memory usage: 2159.37 MB
+used as: DifferentNamesFormInputDropdownsUnAvailable-Quiz
+-}
+task2026_16 :: DifferentNamesConfig
+task2026_16 = DifferentNamesConfig
+  { cdConstraints =
+      CdConstraints
+        { anyCompositionCyclesInvolveInheritances = Nothing,
+          preventWholePartCycles = True,
+          preventIsolatedClasses = True,
+          onlyCommonMultiplicities = Just True
+        },
+    classConfig =
+      ClassConfig
+        { classLimits = (5, 5),
+          aggregationLimits = (1, Just 1),
+          associationLimits = (2, Just 2),
+          compositionLimits = (2, Just 2),
+          inheritanceLimits = (2, Just 2),
+          relationshipLimits = (7, Just 7)
+        },
+    withNonTrivialInheritance = Just True,
+    maxInstances = Just 10000,
+    objectConfig =
+      ObjectConfig
+        { linkLimits = (11, Just 11),
+          linksPerObjectLimits = (1, Just 6),
+          objectLimits = (6, 6)
+        },
+    objectProperties =
+      ObjectProperties
+        { anonymousObjectProportion = 1 % 1,
+          completelyInhabited = Just True,
+          hasLimitedIsolatedObjects = True,
+          hasSelfLoops = Just False,
+          usesEveryRelationshipName = Just True
+        },
+    omittedDefaultMultiplicities =
+      OmittedDefaultMultiplicities
+        { aggregationWholeOmittedDefaultMultiplicity = Just (0, Nothing),
+          associationOmittedDefaultMultiplicity = Just (0, Nothing),
+          compositionWholeOmittedDefaultMultiplicity = Nothing
+        },
+    printSolution = ShowMappingAndRelabelledOd,
+    timeout = Nothing,
+    withObviousMapping = Just False,
+    extraTexts = []
+  }
+
+{-
+points: 0.15
+share same instances as task2026_16
+variant 1: concepts are printed in class diagrams
+the number of finally assigned instances: 56 / 100
+concept-injection used LLM generator and evaluator: qwen3.5-397b-a17b
+concept-injection used LLM formatter and translator: qwen3.6-35b-a3b
+concept acceptance threshold for each dimension: 4/5
+concept acceptance threshold for sum of dimensions: 18/20
+average attempts of successful concept injection: 3.69
+average time cost of successful concept injection: 595.5s
+used as: DifferentNamesFormInputDropdownsUnAvailable-Quiz
+-}
+task2026_17 :: DifferentNamesConfig
+task2026_17 = task2026_16
+
+{-
+points: 0.15
+share same instances and concept injection as task2026_17 (56 / 100)
+variant 2: concepts are printed in object diagrams
+used as: DifferentNamesFormInputRadioButtonsUnAvailable-Quiz
+-}
+task2026_18 :: DifferentNamesConfig
+task2026_18 = task2026_16
+
+{-
+points: 0.2
+share same instances and concept injection as task2026_17 (56 / 100)
+variant 3: Give scenario descriptions instead of class diagrams with object diagrams
+used LLM for story generation: qwen3.6-35b-a3b
+used as: DifferentNamesFormInputDropdownsUnAvailable-Quiz
+-}
+task2026_19 :: DifferentNamesConfig
+task2026_19 = task2026_16
