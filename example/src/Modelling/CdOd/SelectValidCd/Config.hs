@@ -602,66 +602,66 @@ used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
 -}
 task2026_12 :: SelectValidCdConfig
 task2026_12 = SelectValidCdConfig
-    { allowedCdMutations =
-        [ AddRelationship,
-          RemoveRelationship,
-          MutateRelationship ChangeKind,
-          MutateRelationship FlipNonInheritance
-        ],
-      allowedProperties =
-        AllowedProperties
-          { compositionCycles = False,
-            doubleRelationships = True,
-            inheritanceCycles = False,
-            invalidInheritanceLimits = True,
-            reverseInheritances = False,
-            reverseRelationships = False,
-            selfInheritances = False,
-            selfRelationships = False,
-            wrongAssociationLimits = False,
-            wrongCompositionLimits = False
-          },
-      articleToUse = UseDefiniteArticleWherePossible,
-      basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
-      cdConstraints =
-        CdConstraints
-          { anyCompositionCyclesInvolveInheritances = Nothing,
-            preventWholePartCycles = True,
-            preventIsolatedClasses = True,
-            onlyCommonMultiplicities = Just True
-          },
-      classConfig =
-        ClassConfig
-          { classLimits = (5, 5),
-            aggregationLimits = (1, Just 1),
-            associationLimits = (3, Just 3),
-            compositionLimits = (2, Just 2),
-            inheritanceLimits = (0, Just 1),
-            relationshipLimits = (6, Just 7)
-          },
-      drawSettings =
-        CdDrawSettings
-          { omittedDefaults =
-              OmittedDefaultMultiplicities
-                { aggregationWholeOmittedDefaultMultiplicity = Just (0, Nothing),
-                  associationOmittedDefaultMultiplicity = Just (0, Nothing),
-                  compositionWholeOmittedDefaultMultiplicity = Nothing
-                },
-            printNames = True,
-            printNavigations = True
-          },
-      maxInstances = Just 4000,
-      objectProperties =
-        ObjectProperties
-          { anonymousObjectProportion = 0 % 1,
-            completelyInhabited = Just True,
-            hasLimitedIsolatedObjects = False,
-            hasSelfLoops = Nothing,
-            usesEveryRelationshipName = Just True
-          },
-      printExtendedFeedback = True,
-      printSolution = True,
-      shuffleEachCd = True,
-      timeout = Nothing,
-      extraTexts = []
-    }
+  { allowedCdMutations =
+      [ AddRelationship,
+        RemoveRelationship,
+        MutateRelationship ChangeKind,
+        MutateRelationship FlipNonInheritance
+      ],
+    allowedProperties =
+      AllowedProperties
+        { compositionCycles = False,
+          doubleRelationships = True,
+          inheritanceCycles = False,
+          invalidInheritanceLimits = True,
+          reverseInheritances = False,
+          reverseRelationships = False,
+          selfInheritances = False,
+          selfRelationships = False,
+          wrongAssociationLimits = False,
+          wrongCompositionLimits = False
+        },
+    articleToUse = UseDefiniteArticleWherePossible,
+    basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
+    cdConstraints =
+      CdConstraints
+        { anyCompositionCyclesInvolveInheritances = Nothing,
+          preventWholePartCycles = True,
+          preventIsolatedClasses = True,
+          onlyCommonMultiplicities = Just True
+        },
+    classConfig =
+      ClassConfig
+        { classLimits = (5, 5),
+          aggregationLimits = (1, Just 1),
+          associationLimits = (3, Just 3),
+          compositionLimits = (2, Just 2),
+          inheritanceLimits = (0, Just 1),
+          relationshipLimits = (6, Just 7)
+        },
+    drawSettings =
+      CdDrawSettings
+        { omittedDefaults =
+            OmittedDefaultMultiplicities
+              { aggregationWholeOmittedDefaultMultiplicity = Just (0, Nothing),
+                associationOmittedDefaultMultiplicity = Just (0, Nothing),
+                compositionWholeOmittedDefaultMultiplicity = Nothing
+              },
+          printNames = True,
+          printNavigations = True
+        },
+    maxInstances = Just 4000,
+    objectProperties =
+      ObjectProperties
+        { anonymousObjectProportion = 0 % 1,
+          completelyInhabited = Just True,
+          hasLimitedIsolatedObjects = False,
+          hasSelfLoops = Nothing,
+          usesEveryRelationshipName = Just True
+        },
+    printExtendedFeedback = True,
+    printSolution = True,
+    shuffleEachCd = True,
+    timeout = Nothing,
+    extraTexts = []
+  }
