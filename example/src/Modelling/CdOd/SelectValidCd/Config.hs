@@ -586,12 +586,18 @@ task2026_10 = task2024_06
 points: 0.2
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 100
-A variant with concept injection.
-the number of finally assigned instances: 17
 average generation time per instance on the cluster (without considering concurrency): 4:48min
 total run time on the cluster (not including queuing time): 5:05min
 average CPU usage: 108.15%
 average memory usage: 1673.01 MB
+A variant with concept injection.
+the number of finally assigned instances: 17
+concept-injection used LLM generator and evaluator: qwen3.5-397b-a17b
+concept-injection used LLM formatter and translator: qwen3.6-35b-a3b
+concept acceptance threshold for each dimension: 4/5
+concept acceptance threshold for sum of dimensions: 18/20
+average attempts of successful concept injection: 3.71
+average time cost of successful concept injection: 641.7s
 used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
 -}
 task2026_12 :: SelectValidCdConfig

@@ -427,12 +427,18 @@ task2025_repeat_13 = task2024_13
 points: 0.2
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 100
-variant 2: semantic variant, repairing a specific relationship in an invalid (composition) cycle
-the number of finally assigned instances: 58
 average generation time per instance on the cluster (without considering concurrency): 5:24min
 total run time on the cluster (not including queuing time): 5:54min
 average CPU usage: 102.24%
 average memory usage: 1816.74 MB
+variant 2: semantic variant, repairing a specific relationship in an invalid (composition) cycle
+the number of finally assigned instances: 58
+concept-injection used LLM generator and evaluator: qwen3.5-397b-a17b
+concept-injection used LLM formatter and translator: qwen3.6-35b-a3b
+concept acceptance threshold for each dimension: 4/5
+concept acceptance threshold for sum of dimensions: 16/20
+average attempts of successful concept injection: 2.81
+average time cost of successful concept injection: 595.6s
 used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
 -}
 task2026_13 :: RepairCdConfig
@@ -504,7 +510,9 @@ points: 0.2
 shared same instances and concept injection as task2026_13 (58/100)
 variant 3: scenario variant, repairing a specific relationship violating the description
 the number of finally assigned instances: 55
-used LLM for story generation: Qwen3.6-35b-a3b
+used LLM for story generation: qwen3.6-35b-a3b
+used LLM for error injection: qwen3.5-397b-a17b
+used LLM for scenario checking: qwen3.5-397b-a17b
 used as: RepairCdFormInputCheckboxesUnAvailable-Quiz
 -}
 task2026_14 :: RepairCdConfig

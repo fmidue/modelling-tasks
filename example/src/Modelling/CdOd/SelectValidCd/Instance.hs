@@ -1125,6 +1125,10 @@ task2025_repeat_09 = task2024_09
 {-|
 points: 0.2
 A variant with concept injection using task2024_09, shuffleNames does not make sense anymore.
+concept-injection used LLM generator and evaluator: qwen3.5-397b-a17b
+concept-injection used LLM formatter and translator: qwen3.6-35b-a3b
+concept acceptance threshold for each dimension: 4/5
+concept acceptance threshold for sum of dimensions: 18/20
 used as: SelectValidCdFormInputCheckboxesShuffled-Quiz
 -}
 task2026_11 :: ShuffleInstance SelectValidCdInstance
