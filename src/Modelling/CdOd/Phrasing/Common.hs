@@ -40,7 +40,7 @@ data PhrasingStrings = PhrasingStrings
 -- | Plural of a class name.
 -- A consonant plus @y@ changes as in @City@ -> @Cities@.
 -- @x@, @z@, @ch@, @sh@ and @ss@ gain @es@ (@Box@ -> @Boxes@).
--- A trailing lowercase @s@ stays (@ConferenceSeries@).
+-- A lone trailing lowercase @s@ stays (@ConferenceSeries@).
 -- Every other name gains an @s@ (@A@ -> @As@, @S@ -> @Ss@, @Boy@ -> @Boys@).
 pluralClassName :: String -> String
 pluralClassName name
