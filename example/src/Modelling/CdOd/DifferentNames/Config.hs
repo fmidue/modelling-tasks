@@ -464,7 +464,7 @@ task2025_repeat_16 = task2025_repeat_15
 
 {-|
 points: 0.15
-variant 3: Give scenario descriptions instead of class diagrams with object diagrams
+variant 3: Give scenario descriptions (instead of class diagrams) with object diagrams
 share same instances as task2025_14
 share same concept injection as task2025_15
 used LLM for story generation: gpt-4o-mini
@@ -475,7 +475,7 @@ task2025_21 = task2025_15
 
 {-|
 points: 0.15
-variant 3: Give scenario descriptions instead of class diagrams with object diagrams
+variant 3: Give scenario descriptions (instead of class diagrams) with object diagrams
 share same instances as task2025_repeat_20 (85/100)
 share same concept injection as task2025_repeat_15
 the number of finally assigned instances: 22 (different from task2025_repeat_15 and task2025_repeat_16)
@@ -542,7 +542,7 @@ task2025_57 = task2025_21
 
 {-
 points: 0.1
-variant 3: Give scenario descriptions instead of class diagrams with object diagrams
+variant 3: Give scenario descriptions (instead of class diagrams) with object diagrams
 new instances, new concept injection
 the number of finally assigned instances: 83
 average concept generation time per successful instance (no concurrency): 495s
@@ -656,7 +656,7 @@ task2026_18 = task2026_16
 {-
 points: 0.2
 share same instances and concept injection as task2026_17 (56 / 100)
-variant 3: Give scenario descriptions instead of class diagrams with object diagrams
+variant 3: Give scenario descriptions (instead of class diagrams) with object diagrams
 used LLM for story generation: qwen3.6-35b-a3b
 used as: DifferentNamesFormInputDropdownsUnAvailable-Quiz
 -}
