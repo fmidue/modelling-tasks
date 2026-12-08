@@ -493,80 +493,80 @@ used as: NameCdErrorFormInputSelectionUnAvailable-Quiz
 -}
 task2026_06 :: NameCdErrorConfig
 task2026_06 = NameCdErrorConfig
-  { allowedProperties =
-      AllowedProperties
-        { compositionCycles = False,
-          doubleRelationships = True,
-          inheritanceCycles = True,
-          invalidInheritanceLimits = False,
-          reverseInheritances = False,
-          reverseRelationships = False,
-          selfInheritances = False,
-          selfRelationships = False,
-          wrongAssociationLimits = False,
-          wrongCompositionLimits = False
-        },
-    articleToUse = UseDefiniteArticleWherePossible,
-    cdConstraints =
-      CdConstraints
-        { anyCompositionCyclesInvolveInheritances = Nothing,
-          preventWholePartCycles = True,
-          preventIsolatedClasses = True,
-          onlyCommonMultiplicities = Just True
-        },
-    classConfig =
-      ClassConfig
-        { classLimits = (5, 5),
-          aggregationLimits = (0, Just 1),
-          associationLimits = (3, Just 3),
-          compositionLimits = (1, Just 1),
-          inheritanceLimits = (3, Just 3),
-          relationshipLimits = (7, Just 8)
-        },
-    drawSettings =
-      CdDrawSettings
-        { omittedDefaults =
-            OmittedDefaultMultiplicities
-              { aggregationWholeOmittedDefaultMultiplicity = Just (0, Nothing),
-                associationOmittedDefaultMultiplicity = Just (0, Nothing),
-                compositionWholeOmittedDefaultMultiplicity = Nothing
-              },
-          printNames = True,
-          printNavigations = False
-        },
-    maxInstances = Just 4000,
-    objectProperties =
-      ObjectProperties
-        { anonymousObjectProportion = 0 % 1,
-          completelyInhabited = Just True,
-          hasLimitedIsolatedObjects = False,
-          hasSelfLoops = Nothing,
-          usesEveryRelationshipName = Just True
-        },
-    possibleReasons =
-      [ PreDefined CompositionCycles,
-        PreDefined DoubleRelationships,
-        PreDefined InheritanceCycles,
-        PreDefined InvalidInheritanceLimits,
-        PreDefined MultipleInheritances,
-        PreDefined ReverseInheritances,
-        PreDefined ReverseRelationships,
-        PreDefined SelfInheritances,
-        PreDefined SelfRelationships,
-        PreDefined WrongAssociationLimits,
-        PreDefined WrongCompositionLimits
-      ],
-    printSolution = True,
-    reasonsPerInstance =
-      NumberOfReasons
-        { customReasons = 0,
-          preDefinedInvalid = 6,
-          preDefinedValid = 4
-        },
-    timeout = Nothing,
-    useNames = True,
-    extraTexts = []
-  }
+    { allowedProperties =
+        AllowedProperties
+          { compositionCycles = False,
+            doubleRelationships = True,
+            inheritanceCycles = True,
+            invalidInheritanceLimits = False,
+            reverseInheritances = False,
+            reverseRelationships = False,
+            selfInheritances = False,
+            selfRelationships = False,
+            wrongAssociationLimits = False,
+            wrongCompositionLimits = False
+          },
+      articleToUse = UseDefiniteArticleWherePossible,
+      cdConstraints =
+        CdConstraints
+          { anyCompositionCyclesInvolveInheritances = Nothing,
+            preventWholePartCycles = True,
+            preventIsolatedClasses = True,
+            onlyCommonMultiplicities = Just True
+          },
+      classConfig =
+        ClassConfig
+          { classLimits = (5, 5),
+            aggregationLimits = (0, Just 1),
+            associationLimits = (3, Just 3),
+            compositionLimits = (1, Just 1),
+            inheritanceLimits = (3, Just 3),
+            relationshipLimits = (7, Just 8)
+          },
+      drawSettings =
+        CdDrawSettings
+          { omittedDefaults =
+              OmittedDefaultMultiplicities
+                { aggregationWholeOmittedDefaultMultiplicity = Just (0, Nothing),
+                  associationOmittedDefaultMultiplicity = Just (0, Nothing),
+                  compositionWholeOmittedDefaultMultiplicity = Nothing
+                },
+            printNames = True,
+            printNavigations = False
+          },
+      maxInstances = Just 4000,
+      objectProperties =
+        ObjectProperties
+          { anonymousObjectProportion = 0 % 1,
+            completelyInhabited = Just True,
+            hasLimitedIsolatedObjects = False,
+            hasSelfLoops = Nothing,
+            usesEveryRelationshipName = Just True
+          },
+      possibleReasons =
+        [ PreDefined CompositionCycles,
+          PreDefined DoubleRelationships,
+          PreDefined InheritanceCycles,
+          PreDefined InvalidInheritanceLimits,
+          PreDefined MultipleInheritances,
+          PreDefined ReverseInheritances,
+          PreDefined ReverseRelationships,
+          PreDefined SelfInheritances,
+          PreDefined SelfRelationships,
+          PreDefined WrongAssociationLimits,
+          PreDefined WrongCompositionLimits
+        ],
+      printSolution = True,
+      reasonsPerInstance =
+        NumberOfReasons
+          { customReasons = 0,
+            preDefinedInvalid = 6,
+            preDefinedValid = 4
+          },
+      timeout = Nothing,
+      useNames = True,
+      extraTexts = []
+    }
 
 {-|
 points: 0.2
