@@ -44,10 +44,10 @@ data PhrasingStrings = PhrasingStrings
 -- Every other name gains an @s@ (@A@ -> @As@, @S@ -> @Ss@, @Boy@ -> @Boys@).
 pluralClassName :: String -> String
 pluralClassName name
-  | last name == 's' = name
   -- check-spelling:disable-line
   | endsWithConsonantY = init name ++ "ies"
   | any (`isSuffixOf` name) ["x", "z", "ch", "sh", "ss"] = name ++ "es"
+  | last name == 's' = name
   | otherwise = name ++ "s"
   where
     endsWithConsonantY = case reverse name of
