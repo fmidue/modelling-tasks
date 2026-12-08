@@ -50,9 +50,9 @@ pluralClassName name
   | any (`isSuffixOf` name) ["x", "z", "ch", "sh"] = name ++ "es"
   | otherwise = name ++ "s"
   where
-    endsWithConsonantY = case drop (length name - 2) name of
+    endsWithConsonantY = case reverse name of
       -- check-spelling:disable-line
-      [c, 'y'] -> c `notElem` "aeiouAEIOU"
+      'y' : c : _ -> c `notElem` "aeiouAEIOU"
       _ -> False
 
 -- | Common change phrasing logic parameterized by language strings
