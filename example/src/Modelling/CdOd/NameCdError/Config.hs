@@ -477,12 +477,18 @@ task2026_05 = task2024_11
 points: 0.2
 the amount of generated instances: 100
 maximum concurrent amount of tasks: 100
-variant 2: semantic variant, finding a specific relationship into an invalid cycle
-the number of finally assigned instances: 77
 average generation time per instance on the cluster (without considering concurrency): 1:26min
 total run time on the cluster (not including queuing time): 1:33min
 average CPU usage: 107.97%
 average memory usage: 1198.23 MB
+variant 2: semantic variant, finding a specific relationship in an invalid (inheritance) cycle
+the number of finally assigned instances: 77
+concept-injection used LLM generator and evaluator: qwen3.5-397b-a17b
+concept-injection used LLM formatter and translator: qwen3.6-35b-a3b
+concept acceptance threshold for each dimension: 5/5
+concept acceptance threshold for sum of dimensions: 20/20
+average attempts of successful concept injection: 2.68
+average time cost of successful concept injection: 759.3s
 used as: NameCdErrorFormInputSelectionUnAvailable-Quiz
 -}
 task2026_06 :: NameCdErrorConfig
@@ -567,7 +573,9 @@ points: 0.2
 shared same instances and concept injection as task2026_06 (77/100)
 variant 3: scenario variant, a fully correct model matching the scenario description or finding a specific relationship violating the description
 the number of finally assigned instances: 34
-used LLM for story generation: Qwen3.6-35b-a3b
+used LLM for story generation: qwen3.6-35b-a3b
+used LLM for error injection: qwen3.5-397b-a17b
+used LLM for scenario checking: qwen3.5-397b-a17b
 used as: NameCdErrorFormInputSelectionUnAvailable-Quiz
 -}
 task2026_07 :: NameCdErrorConfig
