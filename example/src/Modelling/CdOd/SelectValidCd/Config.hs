@@ -542,3 +542,126 @@ used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
 -}
 task2025_repeat_11 :: SelectValidCdConfig
 task2025_repeat_11 = task2025_repeat_07
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 4:48min
+total run time on the cluster (not including queuing time): 5:21min
+average CPU usage: 107.23%
+average memory usage: 1726.68 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2026_08 :: SelectValidCdConfig
+task2026_08 = task2024_07
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 5:40min
+total run time on the cluster (not including queuing time): 8:37min
+average CPU usage: 108.01%
+average memory usage: 1672.88 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2026_09 :: SelectValidCdConfig
+task2026_09 = task2024_08
+
+{-|
+points: 0.15
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 7:05min
+total run time on the cluster (not including queuing time): 9:45min
+average CPU usage: 105.24%
+average memory usage: 1778.71 MB
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2026_10 :: SelectValidCdConfig
+task2026_10 = task2024_06
+
+{-|
+points: 0.2
+the amount of generated instances: 100
+maximum concurrent amount of tasks: 100
+average generation time per instance on the cluster (without considering concurrency): 4:48min
+total run time on the cluster (not including queuing time): 5:05min
+average CPU usage: 108.15%
+average memory usage: 1673.01 MB
+A variant with concept injection.
+the number of finally assigned instances: 17
+concept-injection used LLM generator and evaluator: qwen3.5-397b-a17b
+concept-injection used LLM formatter and translator: qwen3.6-35b-a3b
+concept acceptance threshold for each dimension: 4/5
+concept acceptance threshold for sum of dimensions: 18/20
+average attempts of successful concept injection: 3.71
+average time cost of successful concept injection: 641.7s
+used as: SelectValidCdFormInputCheckboxesUnAvailable-Quiz
+-}
+task2026_12 :: SelectValidCdConfig
+task2026_12 = SelectValidCdConfig
+  { allowedCdMutations =
+      [ AddRelationship,
+        RemoveRelationship,
+        MutateRelationship ChangeKind,
+        MutateRelationship FlipNonInheritance
+      ],
+    allowedProperties =
+      AllowedProperties
+        { compositionCycles = False,
+          doubleRelationships = True,
+          inheritanceCycles = False,
+          invalidInheritanceLimits = True,
+          reverseInheritances = False,
+          reverseRelationships = False,
+          selfInheritances = False,
+          selfRelationships = False,
+          wrongAssociationLimits = False,
+          wrongCompositionLimits = False
+        },
+    articleToUse = UseDefiniteArticleWherePossible,
+    basePropertiesOfBaseCdOn = IllegalStructuralWeakening,
+    cdConstraints =
+      CdConstraints
+        { anyCompositionCyclesInvolveInheritances = Nothing,
+          preventWholePartCycles = True,
+          preventIsolatedClasses = True,
+          onlyCommonMultiplicities = Just True
+        },
+    classConfig =
+      ClassConfig
+        { classLimits = (5, 5),
+          aggregationLimits = (1, Just 1),
+          associationLimits = (3, Just 3),
+          compositionLimits = (2, Just 2),
+          inheritanceLimits = (0, Just 1),
+          relationshipLimits = (6, Just 7)
+        },
+    drawSettings =
+      CdDrawSettings
+        { omittedDefaults =
+            OmittedDefaultMultiplicities
+              { aggregationWholeOmittedDefaultMultiplicity = Just (0, Nothing),
+                associationOmittedDefaultMultiplicity = Just (0, Nothing),
+                compositionWholeOmittedDefaultMultiplicity = Nothing
+              },
+          printNames = True,
+          printNavigations = True
+        },
+    maxInstances = Just 4000,
+    objectProperties =
+      ObjectProperties
+        { anonymousObjectProportion = 0 % 1,
+          completelyInhabited = Just True,
+          hasLimitedIsolatedObjects = False,
+          hasSelfLoops = Nothing,
+          usesEveryRelationshipName = Just True
+        },
+    printExtendedFeedback = True,
+    printSolution = True,
+    shuffleEachCd = True,
+    timeout = Nothing,
+    extraTexts = []
+  }

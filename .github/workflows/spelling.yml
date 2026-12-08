@@ -26,12 +26,12 @@ jobs:
     steps:
       - name: check-spelling
         id: spelling
-        uses: check-spelling/check-spelling@v0.0.25
+        uses: check-spelling/check-spelling@v0.0.26
         with:
           suppress_push_for_open_pull_request: ${{ github.actor != 'dependabot[bot]' && 1 }}
           checkout: true
           check_file_names: 1
-          spell_check_this: check-spelling/spell-check-this@v0.0.25
+          spell_check_this: check-spelling/spell-check-this@v0.0.26
           post_comment: 0
           experimental_apply_changes_via_bot: 0
           extra_dictionaries:
@@ -51,3 +51,4 @@ jobs:
           not-lower-pattern: '[^\p{Ll}\p{Lm}]'
           not-upper-or-lower-pattern: '[^\p{Lu}\p{Lt}\p{Lm}]'
           punctuation-pattern: "'"
+          ignore-next-line: check-spelling:disable-line
