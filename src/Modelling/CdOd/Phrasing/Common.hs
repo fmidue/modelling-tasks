@@ -17,6 +17,7 @@ import Modelling.CdOd.Types (
   )
 
 import Control.OutputCapable.Blocks     (ArticleToUse (..))
+import Data.List                        (isSuffixOf)
 
 -- | Language-specific strings for phrasing
 data PhrasingStrings = PhrasingStrings
@@ -36,15 +37,23 @@ data PhrasingStrings = PhrasingStrings
 
 
 
-{-|
-The plural of a class name, taken as a whole,
-kept as it is if already ending in a lowercase "s" (e.g. "ConferenceSeries"),
-while artificial names still get an "s" (e.g. "A" and "S" become "As" and "Ss").
--}
+-- | Plural of a class name.
+-- A consonant plus @y@ changes as in @City@ -> @Cities@.
+-- @x@, @z@, @ch@, @sh@ and @ss@ gain @es@ (@Box@ -> @Boxes@).
+-- A lone trailing lowercase @s@ stays (@ConferenceSeries@).
+-- Every other name gains an @s@ (@A@ -> @As@, @S@ -> @Ss@, @Boy@ -> @Boys@).
 pluralClassName :: String -> String
 pluralClassName name
+  -- check-spelling:disable-line
+  | endsWithConsonantY = init name ++ "ies"
+  | any (`isSuffixOf` name) ["x", "z", "ch", "sh", "ss"] = name ++ "es"
   | last name == 's' = name
   | otherwise = name ++ "s"
+  where
+    endsWithConsonantY = case reverse name of
+      -- check-spelling:disable-line
+      'y' : c : _ -> c `notElem` "aeiouAEIOU"
+      _ -> False
 
 -- | Common change phrasing logic parameterized by language strings
 phraseChangeWith
