@@ -47,7 +47,7 @@ pluralClassName name
   | last name == 's' = name
   -- check-spelling:disable-line
   | endsWithConsonantY = init name ++ "ies"
-  | any (`isSuffixOf` name) ["x", "z", "ch", "sh"] = name ++ "es"
+  | any (`isSuffixOf` name) ["x", "z", "ch", "sh", "ss", "zz"] = name ++ "es"
   | otherwise = name ++ "s"
   where
     endsWithConsonantY = case reverse name of
