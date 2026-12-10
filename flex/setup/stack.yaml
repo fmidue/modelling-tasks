@@ -4,7 +4,7 @@ packages:
   - .
 extra-deps:
   - git: https://github.com/fmidue/flex-tasks.git
-    commit: dca9f3a8c797709f767e15895dd63537e99e7160
+    commit: a5346bfaf8b580f0538a3f9f8502e19234fb1a2f
     subdirs:
       - flex-tasks
       - flex-tasks-processing
