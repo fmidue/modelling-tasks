@@ -1,10 +1,11 @@
 taskName: NameCdErrorFlex
+validation: Validate
 
 =============================================
 
 module Global where
 
-import FlexTask.Generic.Form (MultipleChoiceSelection, SingleChoiceSelection)
+import FlexTask.InputTypes (MultipleChoiceSelection, SingleChoiceSelection)
 import Modelling.CdOd.NameCdError
 
 type Submission = (SingleChoiceSelection, MultipleChoiceSelection)
@@ -237,9 +238,20 @@ import Control.Monad.Random             (MonadRandom, evalRandT, getRandom)
 import Control.OutputCapable.Blocks     (Language(..))
 import Data.Maybe                       (fromMaybe)
 import Data.Tuple                       (swap)
-import FlexTask.FormUtil                (addCssClass, addJs)
-import FlexTask.Generic.Form
-import FlexTask.YesodConfig            (Rendered, Widget)
+import FlexTask.Form (
+  ChoiceShape(Buttons),
+  Alignment(Vertical),
+  MultipleChoiceSelection,
+  SingleChoiceSelection,
+  Rendered,
+  Widget,
+  (>-),
+  addCssClass,
+  addJs,
+  formify,
+  multipleChoice,
+  singleChoice,
+  )
 import Modelling.Auxiliary.Shuffle.All (ShuffleInstance(..), shuffleInstance)
 import Modelling.CdOd.NameCdError
 import Modelling.CdOd.Phrasing          (phraseRelationship)
@@ -324,19 +336,16 @@ form (inst@NameCdErrorInstance{..}, mCorrectDiagramOption) =
 
     relText = map (fmap relToLangMap) $ relevantRelationships inst
   in
-    addJs js $ formify (Nothing :: Maybe (SingleChoiceSelection, MultipleChoiceSelection))
-      [
-        [buttons
-          Vertical
+    addJs js $ formify (Nothing :: Maybe (SingleChoiceSelection, MultipleChoiceSelection)) $
+        singleChoice
+          (Buttons Vertical)
           (addCssClass radioClass $ fieldSettingsLabel NameCdErrorReasonLabel)
-          $ map (SomeMessage . ReasonOption) letterLangMap
-        ],
-        [buttons
-          Vertical
+          (map (SomeMessage . ReasonOption) letterLangMap)
+        >-
+        multipleChoice
+          (Buttons Vertical)
           (addCssClass checkboxClass $ fieldSettingsLabel NameCdErrorRelationshipsLabel)
-          $ map (SomeMessage . DueToOption) relText
-        ]
-      ]
+          (map (SomeMessage . DueToOption) relText)
     where
       radioClass = "flex-radio"
       checkboxClass = "flex-checkbox"
@@ -409,7 +418,7 @@ import Data.List.Extra (
   )
 import Data.Tuple.Extra                 (second)
 import Data.Yaml                        (encode)
-import FlexTask.Generic.Form (
+import FlexTask.InputTypes (
   SingleChoiceSelection,
   getAnswerAsIndex,
   getAnswers,
@@ -540,7 +549,7 @@ import Control.OutputCapable.Blocks (
   ReportT,
   OutputCapable,
   )
-import FlexTask.Generic.Parse (
+import FlexTask.Parser (
   formParser,
   parseWithOrReport,
   reportWithFieldNumber,
