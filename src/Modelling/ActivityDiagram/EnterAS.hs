@@ -34,6 +34,7 @@ import Modelling.ActivityDiagram.ActionSequences (
   generateActionSequencesWithPetri,
   netAndMap,
   computeActionSequenceLevels,
+  getActionsLeadingToActivityFinals,
   isFinalPetriNode,
   validActionSequenceWithPetri,
   )
@@ -190,13 +191,14 @@ checkEnterASInstance inst
   = Just "The sample sequence exceeds the maximum allowed length"
   | not (all (`elem` actionNodeNames) (sampleSequence inst))
   = Just "The sample sequence contains action names not present in the activity diagram"
-  | not (validActionSequenceWithPetri (sampleSequence inst) net actionNameToPetriKey)
+  | not (validActionSequenceWithPetri (sampleSequence inst) ad net actionNameToPetriKey)
   = Just "The sample sequence is not a valid action sequence for the given activity diagram"
   | otherwise
   = Nothing
   where
     (net, actionNameToPetriKey) = netAndMap $ petriNet inst
-    actionNodeNames = map name $ filter isActionNode $ nodes $ activityDiagram inst
+    ad = activityDiagram inst
+    actionNodeNames = map name $ filter isActionNode $ nodes ad
 
 checkEnterASInstanceForConfig :: EnterASInstance -> EnterASConfig -> Maybe String
 checkEnterASInstanceForConfig inst EnterASConfig {
@@ -220,9 +222,9 @@ newtype EnterASSolution = EnterASSolution {
   sampleSolution :: [String]
 } deriving (Show, Eq)
 
-enterActionSequence :: PetriLike Node PetriKey -> EnterASSolution
-enterActionSequence petri =
-  EnterASSolution {sampleSolution = head $ generateActionSequencesWithPetri petri Nothing}
+enterActionSequence :: UMLActivityDiagram -> PetriLike Node PetriKey -> EnterASSolution
+enterActionSequence ad petri =
+  EnterASSolution {sampleSolution = head $ generateActionSequencesWithPetri ad petri Nothing}
 
 enterASTask
   :: (MonadPlantUml m, MonadWriteFile m, OutputCapable m)
@@ -290,11 +292,12 @@ enterASEvaluation
   -> [String]
   -> Rated m
 enterASEvaluation task sub = do
-  let objectNames = map name $ filter isObjectNode $ nodes $ activityDiagram task
+  let diag = activityDiagram task
+      objectNames = map name $ filter isObjectNode $ nodes diag
       objectNamesInSubmission = nubOrd $ sub `intersect` objectNames
       (net, actionNameToPetriKey) = netAndMap (petriNet task)
       zeroState = State $ M.map (const 0) $ unState $ start net
-      levels = computeActionSequenceLevels sub net actionNameToPetriKey
+      levels = computeActionSequenceLevels sub net actionNameToPetriKey (getActionsLeadingToActivityFinals diag)
       reachesZeroState = any (isJust . lookup zeroState) levels
       correct = null objectNamesInSubmission && reachesZeroState
       points = if correct then 1 else 0
@@ -372,7 +375,7 @@ getEnterASTask config = do
           drawSettings = defaultPlantUmlConfig {
             suppressBranchConditions = hideBranchConditions config
             },
-          sampleSequence = sampleSolution $ enterActionSequence petri,
+          sampleSequence = sampleSolution $ enterActionSequence x petri,
           noLongerThan = rejectLongerThan config,
           showSolution = printSolution config,
           addTexts = extraTexts config

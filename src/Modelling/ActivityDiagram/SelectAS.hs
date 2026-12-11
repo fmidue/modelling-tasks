@@ -207,10 +207,11 @@ checkSelectASInstance inst
   | otherwise
   = Nothing
   where
-    (net, actionNameToPetriKey) = netAndMap $ convertToPetriNet $ activityDiagram inst
-    isValid s = validActionSequenceWithPetri s net actionNameToPetriKey
+    ad = activityDiagram inst
+    (net, actionNameToPetriKey) = netAndMap $ convertToPetriNet ad
+    isValid s = validActionSequenceWithPetri s ad net actionNameToPetriKey
     (corrects, wrongs) = bimap (map snd) (map snd) $ partition fst $ M.elems $ actionSequences inst
-    actionNodeNames = map name $ filter isActionNode $ nodes $ activityDiagram inst
+    actionNodeNames = map name $ filter isActionNode $ nodes ad
 
 
 data SelectASSolution = SelectASSolution {
@@ -240,7 +241,7 @@ selectActionSequence withRepetition numberOfWrongSequences lengthBounds ad = May
     (True, Nothing) -> return Nothing
     (False, _) ->
       let
-        validSequences = generateActionSequencesWithPetri petri (Just lengthBounds)
+        validSequences = generateActionSequencesWithPetri ad petri (Just lengthBounds)
       in
         if null validSequences
         then
@@ -252,7 +253,7 @@ selectActionSequence withRepetition numberOfWrongSequences lengthBounds ad = May
     Just correctSequence -> do
       let (net, actionNameToPetriKey) = netAndMap petri
           allWrongCandidates =
-            filter (\actionSeq -> not (validActionSequenceWithPetri actionSeq net actionNameToPetriKey)) $
+            filter (\actionSeq -> not (validActionSequenceWithPetri actionSeq ad net actionNameToPetriKey)) $
             (if withRepetition then nubOrd else id) $
             permutations correctSequence
       -- Early check: reject if insufficient candidates
