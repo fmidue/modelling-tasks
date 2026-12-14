@@ -607,7 +607,8 @@ matchCdOdEvaluation path MatchCdOdInstance {..} sub' = do
         else Nothing
   reRefuse (multipleChoice (Just what) solution matching sub) $
     when showSolution $ do
-      unless (Special GivenCds `elem` taskText) $ do
+      let hasGivenCds = Special GivenCds `elem` taskText
+      unless hasGivenCds $ do
         paragraph $ translate $ do
           english [iii|
             Regarding the scenario description, the following class diagram would have been appropriate:
@@ -626,12 +627,24 @@ matchCdOdEvaluation path MatchCdOdInstance {..} sub' = do
           | otherwise -> do
               let noMatch = intercalate ", " (map singleton $ sort refOnlyLetters)
               paragraph $ translate $ do
-                english [iii|
+                english $ if hasGivenCds
+                 then [iii|
                   Where there was no conformance here (i.e., for #{noMatch}),
                   the following class diagram would have been appropriate:
                   |]
-                german [iii|
+                 else [iii|
+                  For the object diagrams that do not conform to the scenario
+                  description (i.e., #{noMatch}),
+                  the following class diagram would have been appropriate:
+                  |]
+                german $ if hasGivenCds
+                 then [iii|
                   Wo hier keine Passung vorlag (also für #{noMatch}),
+                  wäre das folgende Klassendiagramm geeignet gewesen:
+                  |]
+                 else [iii|
+                  Für die Objektdiagramme, die nicht zur Szenariobeschreibung
+                  passen (also #{noMatch}),
                   wäre das folgende Klassendiagramm geeignet gewesen:
                   |]
               image $=<< cacheCd cdDrawSettings mempty Nothing (fromClassDiagram cd) path
