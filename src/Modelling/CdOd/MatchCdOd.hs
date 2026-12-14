@@ -627,7 +627,7 @@ matchCdOdEvaluation path MatchCdOdInstance {..} sub' = do
           | otherwise -> do
               let noMatch = intercalate ", " (map singleton $ sort refOnlyLetters)
               paragraph $ translate $ do
-               english $ if hasGivenCds
+                english $ if hasGivenCds
                  then [iii|
                   Where there was no conformance here (i.e., for #{noMatch}),
                   the following class diagram would have been appropriate:
@@ -637,7 +637,7 @@ matchCdOdEvaluation path MatchCdOdInstance {..} sub' = do
                   description (i.e., #{noMatch}),
                   the following class diagram would have been appropriate:
                   |]
-               german $ if hasGivenCds
+                german $ if hasGivenCds
                  then [iii|
                   Wo hier keine Passung vorlag (also für #{noMatch}),
                   wäre das folgende Klassendiagramm geeignet gewesen:
